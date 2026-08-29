@@ -22,7 +22,7 @@ annotation class SettingsDataStore
 
 /**
  * Light/dark choice. [SYSTEM] is the default and follows the device. Deliberately separate from the
- * *board* theme (see `BoardThemeCatalog`): a purchasable board theme ships its own light and dark
+ * theme (see `AppThemeCatalog`): a purchasable theme ships its own light and dark
  * palette, so buying one never decides which mode the app is in.
  */
 enum class ThemeMode {
@@ -60,8 +60,8 @@ data class PreferenceSettings(
 	val themeMode: ThemeMode,
 	/** BCP-47 tag, or `null` for "follow the system language" - the default. */
 	val languageTag: String?,
-	/** Selected board theme id, resolved through `BoardThemeCatalog.byId`. */
-	val boardThemeId: String,
+	/** Selected theme id, resolved through `AppThemeCatalog.byId`. */
+	val themeId: String,
 	/**
 	 * Pen and pencil are drawn in inks of their own (see `InkColors`).
 	 *
@@ -105,7 +105,7 @@ data class PreferenceSettings(
 			soundEnabled = true,
 			themeMode = ThemeMode.SYSTEM,
 			languageTag = null,
-			boardThemeId = "classic",
+			themeId = "classic",
 			dualInk = false,
 			everyOccurrencePeers = false,
 			betaInputGuard = false, // beta features are opt-in
@@ -128,7 +128,7 @@ class SettingsStore @Inject constructor(@SettingsDataStore private val dataStore
 			soundEnabled = prefs[SOUND_ENABLED] ?: PreferenceSettings.DEFAULT.soundEnabled,
 			themeMode = ThemeMode.fromId(prefs[THEME_MODE]),
 			languageTag = prefs[LANGUAGE_TAG],
-			boardThemeId = prefs[BOARD_THEME_ID] ?: PreferenceSettings.DEFAULT.boardThemeId,
+			themeId = prefs[THEME_ID] ?: PreferenceSettings.DEFAULT.themeId,
 			dualInk = prefs[DUAL_INK] ?: PreferenceSettings.DEFAULT.dualInk,
 			everyOccurrencePeers = prefs[EVERY_OCCURRENCE_PEERS] ?: PreferenceSettings.DEFAULT.everyOccurrencePeers,
 			betaInputGuard = prefs[BETA_INPUT_GUARD] ?: PreferenceSettings.DEFAULT.betaInputGuard,
@@ -222,8 +222,8 @@ class SettingsStore @Inject constructor(@SettingsDataStore private val dataStore
 		this.dataStore.edit { it[LAST_ANNOUNCED_VERSION] = version }
 	}
 
-	suspend fun setBoardThemeId(id: String) {
-		this.dataStore.edit { it[BOARD_THEME_ID] = id }
+	suspend fun setThemeId(id: String) {
+		this.dataStore.edit { it[THEME_ID] = id }
 	}
 
 	/**
@@ -253,7 +253,9 @@ class SettingsStore @Inject constructor(@SettingsDataStore private val dataStore
 		val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
 		val THEME_MODE = stringPreferencesKey("theme_mode")
 		val LANGUAGE_TAG = stringPreferencesKey("language_tag")
-		val BOARD_THEME_ID = stringPreferencesKey("board_theme_id")
+		// The stored key keeps its old name. It used to select a *board* look and now selects the whole
+		// theme, but renaming it would reset every player's selection to Classic on update for nothing.
+		val THEME_ID = stringPreferencesKey("board_theme_id")
 		// Both keep the names they had as beta features, so a player who set either switch before 2.3.0
 		// keeps that choice through the update.
 		val DUAL_INK = booleanPreferencesKey("beta_dual_ink")
