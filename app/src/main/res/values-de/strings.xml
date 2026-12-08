@@ -81,8 +81,6 @@
 	<string name="dialog_rejoin_match_message">Das Schließen der App hat dein Match nicht verlassen, die anderen Spieler warten also auf dich. Geh zurück ins Match oder verlasse es jetzt: beim Verlassen endet das Match sofort für alle, statt dass sie die Wartezeit absitzen.</string>
 	<string name="dialog_update_available_title">Update verfügbar</string>
 	<string name="dialog_update_available_message">Version %1$s der App ist erschienen. Du nutzt Version %2$s.</string>
-	<string name="action_download_update">Herunterladen</string>
-	<string name="action_later">Später</string>
 	<string name="action_rejoin_match">Zurück ins Match</string>
 	<string name="action_leave_match">Match verlassen</string>
 

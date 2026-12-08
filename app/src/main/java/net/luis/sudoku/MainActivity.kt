@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -488,24 +487,13 @@ private fun SudokuApp(appViewModel: AppViewModel) {
 			// until the player is back on another screen.
 			if (!onGameScreen) {
 				appViewModel.availableUpdate?.let { version ->
-					val uriHandler = LocalUriHandler.current
 					AlertDialog(
 						onDismissRequest = appViewModel::dismissAvailableUpdate,
 						title = { Text(stringResource(R.string.dialog_update_available_title)) },
 						text = { Text(stringResource(R.string.dialog_update_available_message, version, BuildConfig.VERSION_NAME)) },
 						confirmButton = {
-							TextButton(
-								onClick = {
-									appViewModel.dismissAvailableUpdate()
-									uriHandler.openUri(RELEASES_URL)
-								}
-							) {
-								Text(stringResource(R.string.action_download_update))
-							}
-						},
-						dismissButton = {
 							TextButton(onClick = appViewModel::dismissAvailableUpdate) {
-								Text(stringResource(R.string.action_later))
+								Text(stringResource(R.string.action_ok))
 							}
 						}
 					)
@@ -566,9 +554,6 @@ private fun LanguageToggle(current: String, onSelect: (String?) -> Unit) {
 		)
 	}
 }
-
-/** Where the signed release APKs are published (see the android-release workflow). */
-private const val RELEASES_URL = "https://github.com/Luis-St/Sudoku-Android/releases/latest"
 
 private const val ENGLISH = "en"
 
