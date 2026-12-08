@@ -51,10 +51,8 @@ object LearnRoleColors {
 	 * background and nothing else. One ink per mode, held against every fill in that mode, is what keeps a
 	 * lesson readable on all of them.
 	 */
-	fun inkOn(dark: Boolean): Color =
-		if (dark) Color(0xFFF4F1FA) else Color(0xFF171221)
+	fun inkOn(palette: BoardPalette): Color = palette.given
 
 	/** The outline a focused row, column or region is drawn with. */
-	fun unitOutline(dark: Boolean): Color =
-		if (dark) Color(0xFFC1C1FF) else Color(0xFF4C4ED9)
+	fun unitOutline(palette: BoardPalette): Color = palette.tintHighlight
 }

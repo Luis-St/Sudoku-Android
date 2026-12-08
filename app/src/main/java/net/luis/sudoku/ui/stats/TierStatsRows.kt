@@ -1,8 +1,8 @@
 package net.luis.sudoku.ui.stats
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +23,8 @@ import net.luis.sudoku.ui.common.ProgressRow
 fun TierStatsRows(entries: List<StatsEntryResponse>) {
 	Column {
 		entries.forEachIndexed { index, entry ->
-			if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+			// Space, not a rule: chrome separates its rows by spacing and tone, never by dividers.
+			if (index > 0) Spacer(modifier = Modifier.height(16.dp))
 
 			val label = ("${entry.size}×${entry.size} " + (entry.variant ?: "")).trim() +
 				" " + stringResource(R.string.stats_tier_difficulty_suffix, entry.difficulty)

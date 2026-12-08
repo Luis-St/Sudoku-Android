@@ -264,6 +264,9 @@
 	<string name="matchsetup_match_code_label">Match code</string>
 	<string name="action_join_match">Join match</string>
 	<string name="matchsetup_mode_label">Mode</string>
+	<string name="matchsetup_mode_race">Race</string>
+	<string name="matchsetup_mode_duel">Duel</string>
+	<string name="matchsetup_mode_coop">Co-op</string>
 	<string name="matchsetup_join_explainer">Enter the match code the host shared with you.</string>
 
 	<!-- Multiplayer hub and lobby (multiplayer items 2-4) -->

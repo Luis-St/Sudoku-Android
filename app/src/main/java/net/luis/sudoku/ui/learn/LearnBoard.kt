@@ -102,7 +102,7 @@ fun LearnBoard(
 				palette = palette,
 				modifier = Modifier.matchParentSize()
 			)
-			UnitOutlines(frame, darkTheme, modifier = Modifier.matchParentSize())
+			UnitOutlines(frame, palette, modifier = Modifier.matchParentSize())
 			PatternLinks(
 				links = frame.links,
 				currentLinks = frame.currentLinks,
@@ -132,7 +132,7 @@ fun LearnBoard(
 			value = values[index]
 		)
 		// The board's inks are chosen against the board's background, and a role fill is not it.
-		val roleInk = tone?.let { LearnRoleColors.inkOn(darkTheme) }
+		val roleInk = tone?.let { LearnRoleColors.inkOn(palette) }
 		// Learn item 10: everything the argument has named stays on the board, but the cells this step is
 		// actually talking about are the ones at full strength. By the fourth beat of a chain the board is
 		// half coloured in, and a caption saying "these cells" over a picture that has not changed since the
@@ -225,7 +225,7 @@ fun LearnBoardThumbnail(
 			if (value != 0) {
 				BoardGlyph(
 					text = value.toString(),
-					color = if (tone != null) LearnRoleColors.inkOn(darkTheme) else palette.given,
+					color = if (tone != null) LearnRoleColors.inkOn(palette) else palette.given,
 					fontSize = boardValueFontSize(cellSize),
 					fontWeight = FontWeight.Normal
 				)
@@ -379,12 +379,12 @@ private fun PencilMarks(
  * teaches one and not before.
  */
 @Composable
-private fun UnitOutlines(frame: ExplanationFrame, darkTheme: Boolean, modifier: Modifier) {
+private fun UnitOutlines(frame: ExplanationFrame, palette: BoardPalette, modifier: Modifier) {
 	if (frame.units.isEmpty()) {
 		return
 	}
 
-	val outline = LearnRoleColors.unitOutline(darkTheme)
+	val outline = LearnRoleColors.unitOutline(palette)
 	Canvas(modifier = modifier) {
 		val weight = max(2f, floor(2.dp.toPx()))
 
