@@ -560,4 +560,42 @@ class HintFlowTest {
 		}
 		assertTrue("the walk ends on a solved board", session.isSolved())
 	}
+
+	/**
+	 * The reported loop: an elimination hint took a note off with a chain, the next press called that note
+	 * missing (the review only replays techniques up to [TechniqueCandidates.MAX_LEVEL]), the fill wrote it
+	 * back, and the hint offered to remove it again, for as long as the player kept pressing.
+	 */
+	@Test
+	fun `a note an elimination hint removed with a chain is not called missing afterwards`() {
+		val session = HintFixtures.session(HintFixtures.CHAIN_LOOP)
+		val editor = BoardEditor(session, UndoStack())
+		for ((rc, digits) in HintFixtures.CHAIN_LOOP_NOTES) {
+			for (digit in digits) editor.apply(TapAction.TogglePencil(HintFixtures.cell(rc[0] - '0', rc[1] - '0'), digit - '0'))
+		}
+		val cell = HintFixtures.cell(1, 4)
+		val peers = { first: Int, second: Int -> second in session.peersOf(first) }
+
+		val before = HintMarkReview.of(session)
+		val hint = session.nextHint(before.complete)!!
+		val deduction = hint.deduction()
+		assertTrue("the board is expected to open on an elimination", deduction is Deduction.Eliminations)
+		assertTrue(
+			"the elimination is expected to come from above the cap, or this board no longer tests the loop",
+			deduction.technique().level() > TechniqueCandidates.MAX_LEVEL
+		)
+		val plan = HintPlan.of(before, hint, peers)
+		assertEquals(1 shl 3, plan.removals[cell])
+
+		editor.removePencilMarks(plan.removals)
+		val after = HintMarkReview.of(session)
+
+		assertEquals("the removed note is reported missing", emptyMap<Int, Int>(), after.missing)
+		assertEquals("the fill would write the removed note back", 0, (after.complete[cell] ?: 0) and (1 shl 3))
+		val next = session.nextHint(after.complete)?.deduction()
+		assertFalse(
+			"the next hint offers the same removal again",
+			next is Deduction.Eliminations && next.cells().zip(next.digits().toList()).contains(cell to 3)
+		)
+	}
 }

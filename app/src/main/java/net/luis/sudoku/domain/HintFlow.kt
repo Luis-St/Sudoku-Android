@@ -304,6 +304,55 @@ object HintMarkReview {
 			// missing, not for the eliminations they have not got to yet.
 			complete[index] = (marks and legal) or unnoted
 		}
+		dropWhatTheNextStepRemoves(session, missing, complete, noted.keys)
 		return MarkReview(missing, wrong, complete, noted)
+	}
+
+	/**
+	 * How many times [dropWhatTheNextStepRemoves] asks for the next step. Each round takes at least one
+	 * candidate out of `missing`, so this only guards the cost; a real board needs one round, rarely two.
+	 */
+	private const val MAX_ROUNDS: Int = 8
+
+	/**
+	 * Takes out of [missing] (and [complete]) every candidate the hint's own next step would eliminate.
+	 *
+	 * [TechniqueCandidates] stops at its level cap, but an elimination hint does not: it removes notes with
+	 * chains too. The note it removed then looked forgotten to the capped reduction, the next press called it
+	 * missing, the fill wrote it back, and the hint offered to remove it again, a loop the player could not
+	 * leave (reported with an AIC, see `HintFixtures.CHAIN_LOOP`). Telling the player to write a note the very
+	 * next step crosses out is never useful, so such a note counts as removed.
+	 *
+	 * Sound for the same reason the hint is: [complete] always still holds every cell's real digit (the
+	 * reduction never removes it, and a removed real digit is always reported missing), so an elimination
+	 * proved on it never takes the answer out. A note the player kept is never touched, only what is missing.
+	 *
+	 * Only cells the player has annotated: a gap there may be a note that was removed, while a cell with no
+	 * notes at all has had nothing removed, and swallowing its candidates would skip the very step (a
+	 * pointing pair on a fresh board) the hint is there to show.
+	 */
+	private fun dropWhatTheNextStepRemoves(
+		session: GameSession,
+		missing: MutableMap<Int, Int>,
+		complete: MutableMap<Int, Int>,
+		annotated: Set<Int>
+	) {
+		var rounds = 0
+		while (missing.keys.any { it in annotated } && rounds++ < MAX_ROUNDS) {
+			val eliminations = session.nextHint(complete)?.deduction() as? Deduction.Eliminations ?: return
+			var dropped = false
+			val cells = eliminations.cells()
+			val digits = eliminations.digits()
+			for (i in cells.indices) {
+				if (cells[i] !in annotated) continue
+				val bit = 1 shl digits[i]
+				val gap = missing[cells[i]] ?: continue
+				if (gap and bit == 0) continue
+				if (gap == bit) missing.remove(cells[i]) else missing[cells[i]] = gap and bit.inv()
+				complete[cells[i]] = (complete[cells[i]] ?: 0) and bit.inv()
+				dropped = true
+			}
+			if (!dropped) return
+		}
 	}
 }

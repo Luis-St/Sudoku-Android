@@ -23,6 +23,25 @@ object HintFixtures {
 	 */
 	const val REPORTED = "059700000030065018102040570008000600043002000500400300975030062000009030300000890"
 
+	/**
+	 * The board of the reported hint loop: an AIC on 3 and 4 (r7c4, r7c1, r7c7, r1c7, r1c4) removes the 3
+	 * from r1c4, a technique above [TechniqueCandidates.MAX_LEVEL]. Placed digits are written as givens.
+	 */
+	const val CHAIN_LOOP = "000010096000760100061052000804607000039104600176500204012075060090006000600001503"
+
+	/** The player's notes on [CHAIN_LOOP] as the screenshot showed them, r1c4 still holding the 3. */
+	val CHAIN_LOOP_NOTES: Map<String, String> = mapOf(
+		"11" to "2357", "12" to "25", "13" to "3578", "14" to "348", "16" to "38", "17" to "3478",
+		"21" to "349", "22" to "48", "23" to "38", "26" to "389", "28" to "25", "29" to "25",
+		"31" to "379", "34" to "3489", "37" to "3478", "38" to "3478", "39" to "78",
+		"42" to "25", "45" to "23", "47" to "39", "48" to "135", "49" to "159",
+		"51" to "25", "55" to "28", "58" to "578", "59" to "578",
+		"65" to "389", "66" to "389", "68" to "38",
+		"71" to "34", "74" to "38", "77" to "489", "79" to "89",
+		"81" to "3457", "83" to "3578", "84" to "238", "85" to "348", "87" to "478", "88" to "12478", "89" to "1278",
+		"92" to "48", "93" to "78", "94" to "29", "95" to "49", "98" to "2478"
+	)
+
 	val WALKED: List<String> = listOf(
 		"000060080100000200040002307504600001009070002020001008097000000050090010000053004",
 		"010000000074200500026083000001820003000004020203106040080040000050038069000000007",
