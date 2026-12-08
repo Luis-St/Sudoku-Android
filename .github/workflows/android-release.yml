@@ -1,0 +1,68 @@
+name: Test, build and sign the release apk on tag
+
+on:
+  push:
+    tags: [ '*' ]
+
+permissions:
+  contents: write # creating the GitHub release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: Default
+    steps:
+      - name: 'Checkout repository'
+        uses: actions/checkout@v5.0.0
+      - name: 'Determine version'
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: 'Check the tag against versionName'
+        run: |
+          declared=$(sed -n 's/^\s*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ "$declared" != "$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $declared in app/build.gradle.kts"
+            exit 1
+          fi
+      - name: 'Restore the signing keystore'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PROPERTIES: ${{ secrets.ANDROID_KEYSTORE_PROPERTIES }}
+        run: |
+          # Without these the release build still succeeds, unsigned, so a missing secret has to fail here.
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PROPERTIES" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PROPERTIES must both be set"
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-keystore.jks
+          printf '%s\n' "$ANDROID_KEYSTORE_PROPERTIES" > keystore.properties
+      - name: 'Set up JDK 21'
+        uses: actions/setup-java@v5.0.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: 'Grant Permission to Gradle'
+        run: chmod +x gradlew
+      - name: 'Setup Gradle'
+        uses: gradle/actions/setup-gradle@v4.4.3
+      - name: 'Test with Gradle'
+        run: ./gradlew testDebugUnitTest
+      - name: 'Build the release apk with Gradle'
+        run: ./gradlew assembleRelease
+      - name: 'Verify the signature'
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          mv app/build/outputs/apk/release/app-release.apk "sudoku-$VERSION.apk"
+      - name: 'Upload the apk'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sudoku-${{ env.VERSION }}
+          path: sudoku-${{ env.VERSION }}.apk
+          retention-days: 90
+      - name: 'Create the GitHub release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "sudoku-$VERSION.apk" --title "$GITHUB_REF_NAME" --generate-notes
+      - name: 'Remove the signing keystore'
+        if: always()
+        run: rm -f app/release-keystore.jks keystore.properties
