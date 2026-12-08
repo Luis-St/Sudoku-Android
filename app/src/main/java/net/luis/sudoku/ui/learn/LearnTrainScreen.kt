@@ -37,7 +37,6 @@ import net.luis.sudoku.ui.common.OutlinedIconActionButton
 import net.luis.sudoku.ui.input.NumberPad
 import net.luis.sudoku.ui.theme.ActionAccent
 import net.luis.sudoku.ui.theme.LocalBoardPalette
-import net.luis.sudoku.ui.theme.LocalDarkTheme
 
 /**
  * One training exercise (learn item 3), reworked so that the screen says what it wants (learn item 11).
@@ -76,7 +75,6 @@ fun LearnTrainScreen(
 ) {
 	val puzzle = viewModel.puzzle
 	val palette = LocalBoardPalette.current
-	val darkTheme = LocalDarkTheme.current
 
 	Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
 		TrainHeader(viewModel, onFinished)
@@ -109,7 +107,6 @@ fun LearnTrainScreen(
 						puzzle = puzzle,
 						frame = viewModel.frame,
 						palette = palette,
-						darkTheme = darkTheme,
 						onCellTap = viewModel::onCellTap,
 						entries = viewModel.entries,
 						selected = viewModel.selected,

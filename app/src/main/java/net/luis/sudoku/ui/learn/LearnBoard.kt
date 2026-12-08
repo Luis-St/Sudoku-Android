@@ -53,7 +53,6 @@ fun LearnBoard(
 	puzzle: LearnPuzzle,
 	frame: ExplanationFrame,
 	palette: BoardPalette,
-	darkTheme: Boolean,
 	modifier: Modifier = Modifier,
 	onCellTap: ((Int) -> Unit)? = null,
 	/** Pen values the player has written, over the position's own digits. */
@@ -142,7 +141,7 @@ fun LearnBoard(
 			focused -> palette.selectedCell
 			// The lesson's own colours outrank the peer highlight: they are the content of the screen, and
 			// the highlight is only there to say where the player is standing.
-			tone != null -> LearnRoleColors.of(tone, darkTheme, palette)
+			tone != null -> LearnRoleColors.of(tone, palette)
 				.copy(alpha = if (faded) EARLIER_STEP_ALPHA else 1f)
 			occurrence -> palette.selectedCell
 			peer -> palette.peerHighlight
@@ -192,7 +191,6 @@ fun LearnBoardThumbnail(
 	puzzle: LearnPuzzle,
 	frame: ExplanationFrame,
 	palette: BoardPalette,
-	darkTheme: Boolean,
 	size: Dp,
 	modifier: Modifier = Modifier
 ) {
@@ -216,7 +214,7 @@ fun LearnBoardThumbnail(
 			modifier = Modifier
 				.size(cellSize)
 				.background(
-					if (tone != null) LearnRoleColors.of(tone, darkTheme, palette)
+					if (tone != null) LearnRoleColors.of(tone, palette)
 					else MaterialTheme.colorScheme.background
 				),
 			contentAlignment = Alignment.Center

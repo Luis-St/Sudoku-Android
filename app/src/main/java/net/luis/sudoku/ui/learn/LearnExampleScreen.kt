@@ -29,7 +29,6 @@ import net.luis.sudoku.ui.common.AppSpinner
 import net.luis.sudoku.ui.common.AppProgressBar
 import net.luis.sudoku.ui.common.OutlinedActionButton
 import net.luis.sudoku.ui.theme.LocalBoardPalette
-import net.luis.sudoku.ui.theme.LocalDarkTheme
 
 /**
  * One worked example on a screen of its own (learn item 2).
@@ -49,7 +48,6 @@ fun LearnExampleScreen(
 	viewModel: LearnExampleViewModel = hiltViewModel()
 ) {
 	val palette = LocalBoardPalette.current
-	val darkTheme = LocalDarkTheme.current
 	val puzzle = viewModel.puzzle
 	val frame = viewModel.frame
 	val scrollState = rememberScrollState()
@@ -102,7 +100,6 @@ fun LearnExampleScreen(
 						puzzle = puzzle,
 						frame = frame,
 						palette = palette,
-						darkTheme = darkTheme,
 						modifier = Modifier.padding(vertical = 8.dp)
 					)
 

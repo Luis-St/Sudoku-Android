@@ -12,9 +12,9 @@ import net.luis.sudoku.domain.InputMode
  * than two more fields on [BoardPalette]: every consumer keeps its existing colours untouched while the
  * feature is off.
  *
- * Deliberately *not* part of a board theme. A board theme is a look the player buys; this is a statement
- * about which of the two input modes is in use, and it has to read the same on every theme - so it is one
- * fixed pair, and the pair is the board's own orange and blue rather than two colours invented for it.
+ * Each theme supplies its own pair (`AppTheme.inksLight` / `inksDark`). Within one theme the pair is fixed:
+ * one hue per input mode, in light and in dark. Across themes it changes, because Classic's orange and blue
+ * on a warm theme were the one cool colour on the screen. Each pair is drawn from its board's own colours.
  *
  * They are the colours the same-value mark uses (owner's call: reuse what the board already has).
  *
@@ -168,6 +168,30 @@ private val InkBlueLight = Color(0xFF0033CC)
 
 /** Its dark-mode counterpart, and the pencil's ink on a dark board. */
 private val InkBlueDark = Color(0xFF4DD9E0)
+
+/**
+ * Ember's pair. The pen takes Ember's same-value gold, as Classic's pen takes Classic's same-value orange:
+ * the mark on the locked digit and the pen's ink are one colour in both themes. The pencil takes Ember's
+ * primary. Gold for the pencil would match the pen, and the secondary brown sits at the grey notes' own
+ * lightness, so the marked note would not stand out. A red *note* does not read as a mistake the way a red
+ * digit would, because a mistake is a digit.
+ */
+val EmberInksLight = InkColors(
+	enabled = true,
+	pen = EmberBoardLight.sameValuePen,
+	pencil = EmberPrimaryLight,
+	penAccent = FixedAccent(EmberGradientTertiaryStart, EmberGradientTertiaryEnd),
+	pencilAccent = FixedAccent(EmberGradientPrimaryStart, EmberGradientPrimaryEnd)
+)
+
+/** The same two hues at the value a near-black board needs. The toggles keep one gradient per mode in both. */
+val EmberInksDark = InkColors(
+	enabled = true,
+	pen = EmberBoardDark.sameValuePen,
+	pencil = EmberPrimaryDark,
+	penAccent = FixedAccent(EmberGradientTertiaryStart, EmberGradientTertiaryEnd),
+	pencilAccent = FixedAccent(EmberGradientPrimaryStart, EmberGradientPrimaryEnd)
+)
 
 /** [InkColors.OFF] unless the beta is on - see `SudokuAndroidTheme`. */
 val LocalInkColors = staticCompositionLocalOf { InkColors.OFF }

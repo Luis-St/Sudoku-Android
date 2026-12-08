@@ -1,6 +1,7 @@
 package net.luis.sudoku.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -88,7 +89,25 @@ data class BoardPalette(
 	 * over the tint at a fixed alpha instead - one saturated hue that steps away from every pastel tint, while
 	 * still letting the region show through underneath.
 	 */
-	val tintHighlight: Color = Color(0xFF4C4ED9)
+	val tintHighlight: Color = Color(0xFF4C4ED9),
+	/** The fills a technique's diagram is drawn in, on the lesson board and in a hint (see `LearnRoleColors`). */
+	val diagram: DiagramFills
+)
+
+/**
+ * The four diagram fills a board theme supplies. The fifth tone, a cell losing a candidate, is the board's
+ * [BoardPalette.conflict] and needs no field of its own.
+ */
+@Immutable
+data class DiagramFills(
+	/** The cells that make up the pattern. */
+	val pattern: Color,
+	/** A second set the argument needs, such as a wing's pivot: has to separate from [pattern]. */
+	val secondary: Color,
+	/** What only supports the argument, and recedes. */
+	val context: Color,
+	/** The cell the deduction solves. */
+	val target: Color
 )
 
 /** The board half of [AppThemeCatalog.CLASSIC], in light mode. */
@@ -126,7 +145,15 @@ val ClassicBoardLight = BoardPalette(
 	hintCandidate = Color(0xFFFFC400),
 	hintMarkMissing = Color(0xFF2E7D52),
 	hintMarkWrong = Color(0xFFC4443E),
-	tintHighlight = Color(0xFF4C4ED9)
+	tintHighlight = Color(0xFF4C4ED9),
+	// The lesson's own vocabulary, unchanged: pale blue cover set, the orange of a pivot, a receding grey,
+	// and the green of an assumed-true link.
+	diagram = DiagramFills(
+		pattern = Color(0xFFB3E5FC),
+		secondary = Color(0xFFFFCC80),
+		context = Color(0xFFECEFF1),
+		target = Color(0xFFC5E1A5)
+	)
 )
 
 /** The same board in dark mode. */
@@ -155,7 +182,15 @@ val ClassicBoardDark = BoardPalette(
 	hintMarkWrong = Color(0xFFEFA19B),
 	// Light on a dark board: the tints there are near-black, so the highlight has to lift them, not
 	// darken them further.
-	tintHighlight = Color(0xFFC1C1FF)
+	tintHighlight = Color(0xFFC1C1FF),
+	// Not the light fills darkened: each carries near-white digits and pencil marks on top, so none may climb
+	// to where a light glyph stops being legible, and none may sink into the board's own near-black.
+	diagram = DiagramFills(
+		pattern = Color(0xFF1B4257),
+		secondary = Color(0xFF7A5410),
+		context = Color(0xFF333040),
+		target = Color(0xFF2F5A2A)
+	)
 )
 
 // Lisa used to have a board look of its own here, a red variant the game screen swapped in for the
@@ -233,7 +268,16 @@ val EmberBoardLight = BoardPalette(
 	summaryMistake = EmberErrorContainerLight,
 	summaryMistakeInk = EmberErrorLight,
 	summaryHint = EmberTertiaryContainerLight,
-	tintHighlight = EmberPrimaryLight
+	tintHighlight = EmberPrimaryLight,
+	// Ember's own containers: gold for the pattern, the secondary peach for the second set, the highest
+	// surface tone for context. The solved cell keeps Classic's green, for the same reason the hint's
+	// green does: green says "this is the answer", and no warm role can say that.
+	diagram = DiagramFills(
+		pattern = EmberTertiaryContainerLight,
+		secondary = EmberSecondaryContainerLight,
+		context = EmberSurfacesLight.containerHighest,
+		target = Color(0xFFC5E1A5)
+	)
 )
 
 /** The same board in dark mode. */
@@ -265,7 +309,13 @@ val EmberBoardDark = BoardPalette(
 	summaryMistake = EmberErrorContainerLight,
 	summaryMistakeInk = EmberErrorLight,
 	summaryHint = EmberTertiaryContainerDark,
-	tintHighlight = EmberPrimaryDark
+	tintHighlight = EmberPrimaryDark,
+	diagram = DiagramFills(
+		pattern = EmberTertiaryContainerDark,
+		secondary = EmberSecondaryContainerDark,
+		context = EmberSurfacesDark.containerHighest,
+		target = Color(0xFF2F5A2A)
+	)
 )
 
 /**

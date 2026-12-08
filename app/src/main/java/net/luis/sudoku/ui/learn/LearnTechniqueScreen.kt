@@ -30,7 +30,6 @@ import net.luis.sudoku.ui.common.SectionCard
 import net.luis.sudoku.ui.theme.ActionAccent
 import net.luis.sudoku.ui.theme.BoardPalette
 import net.luis.sudoku.ui.theme.LocalBoardPalette
-import net.luis.sudoku.ui.theme.LocalDarkTheme
 import androidx.compose.foundation.clickable
 import net.luis.sudoku.domain.ExplanationFrame
 
@@ -58,7 +57,6 @@ fun LearnTechniqueScreen(
 ) {
 	val strings = stringsOf(viewModel.technique)
 	val palette = LocalBoardPalette.current
-	val darkTheme = LocalDarkTheme.current
 
 	Column(
 		modifier = modifier
@@ -114,7 +112,6 @@ fun LearnTechniqueScreen(
 								puzzle = puzzle,
 								frame = viewModel.previews.getOrNull(index) ?: ExplanationFrame(),
 								palette = palette,
-								darkTheme = darkTheme,
 								onClick = { onOpenExample(index) }
 							)
 						}
@@ -151,7 +148,6 @@ private fun ExampleTile(
 	puzzle: LearnPuzzle,
 	frame: ExplanationFrame,
 	palette: BoardPalette,
-	darkTheme: Boolean,
 	onClick: () -> Unit
 ) {
 	Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -164,7 +160,6 @@ private fun ExampleTile(
 				puzzle = puzzle,
 				frame = frame,
 				palette = palette,
-				darkTheme = darkTheme,
 				size = TILE_SIZE,
 				modifier = Modifier.padding(4.dp)
 			)

@@ -86,7 +86,7 @@ fun SudokuAndroidTheme(
 
 	CompositionLocalProvider(
 		LocalBoardPalette provides theme.board(darkTheme),
-		LocalInkColors provides if (dualInk) InkColors.of(darkTheme) else InkColors.OFF,
+		LocalInkColors provides if (dualInk) theme.inks(darkTheme) else InkColors.OFF,
 		LocalEveryOccurrencePeers provides everyOccurrencePeers,
 		LocalAppGradients provides chrome.gradients,
 		LocalAccents provides theme.accents,
