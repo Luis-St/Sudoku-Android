@@ -7,8 +7,8 @@ import net.luis.sudoku.ui.theme.BoardPalette
 /**
  * The colours a technique's diagram is drawn in, on the lesson board and in a hint on the play board alike.
  *
- * Five fills rather than one per role (see [DiagramTone]), and none of them new: every one is a colour the app
- * already gives a meaning close to this one, so the diagram borrows a vocabulary instead of adding a sixth.
+ * Five fills rather than one per role (see [DiagramTone]). Four come from the board theme
+ * ([net.luis.sudoku.ui.theme.DiagramFills]), and the fifth is the theme's conflict colour. In Classic they are:
  *
  * - the pattern is the pale blue the lesson board has always drawn a cover set in;
  * - the second set is the orange of a wing's pivot, the warm half against the cool one;
@@ -21,28 +21,14 @@ import net.luis.sudoku.ui.theme.BoardPalette
  */
 object LearnRoleColors {
 
-	private val LIGHT = mapOf(
-		DiagramTone.PATTERN to Color(0xFFB3E5FC),
-		DiagramTone.SECONDARY to Color(0xFFFFCC80),
-		DiagramTone.CONTEXT to Color(0xFFECEFF1),
-		DiagramTone.TARGET to Color(0xFFC5E1A5)
-	)
-
-	/**
-	 * The same vocabulary for a dark board, and not the light one darkened: each fill carries the board's
-	 * near-white digits and its pencil marks on top, so none of them may climb to where a light glyph stops
-	 * being legible, and none may sink to another shade of the board's own near-black.
-	 */
-	private val DARK = mapOf(
-		DiagramTone.PATTERN to Color(0xFF1B4257),
-		DiagramTone.SECONDARY to Color(0xFF7A5410),
-		DiagramTone.CONTEXT to Color(0xFF333040),
-		DiagramTone.TARGET to Color(0xFF2F5A2A)
-	)
-
-	/** The fill for [tone]; the eliminated red is the palette's conflict colour, so it follows the board theme. */
-	fun of(tone: DiagramTone, dark: Boolean, palette: BoardPalette): Color =
-		if (tone == DiagramTone.ELIMINATED) palette.conflict else (if (dark) DARK else LIGHT).getValue(tone)
+	/** The fill for [tone], from the board theme in scope. */
+	fun of(tone: DiagramTone, palette: BoardPalette): Color = when (tone) {
+		DiagramTone.PATTERN -> palette.diagram.pattern
+		DiagramTone.SECONDARY -> palette.diagram.secondary
+		DiagramTone.CONTEXT -> palette.diagram.context
+		DiagramTone.TARGET -> palette.diagram.target
+		DiagramTone.ELIMINATED -> palette.conflict
+	}
 
 	/**
 	 * The ink a digit standing on a coloured cell is written in.

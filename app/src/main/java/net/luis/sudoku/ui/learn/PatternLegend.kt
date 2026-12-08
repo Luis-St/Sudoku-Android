@@ -27,7 +27,6 @@ import net.luis.sudoku.domain.LegendLabel
 import net.luis.sudoku.domain.legendOf
 import net.luis.sudoku.ui.input.digitLabel
 import net.luis.sudoku.ui.theme.LocalBoardPalette
-import net.luis.sudoku.ui.theme.LocalDarkTheme
 
 /**
  * The key under a diagram: a swatch and a few words per colour the board is showing, two to a row.
@@ -44,11 +43,10 @@ fun PatternLegend(
 	edgeLength: Int = 9
 ) {
 	val palette = LocalBoardPalette.current
-	val dark = LocalDarkTheme.current
 	val items = mutableListOf<@Composable () -> Unit>()
 	for (entry in legendOf(frame)) {
 		val label = labelOf(entry, hexDisplay, edgeLength)
-		items.add { SwatchItem(LearnRoleColors.of(entry.tone, dark, palette), label) }
+		items.add { SwatchItem(LearnRoleColors.of(entry.tone, palette), label) }
 	}
 	if (frame.links.any { it.strong }) {
 		items.add { LineItem(palette.tintHighlight, dashed = false, stringResource(R.string.learn_legend_strong_link)) }

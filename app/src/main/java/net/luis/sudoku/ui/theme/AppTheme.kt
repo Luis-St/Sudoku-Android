@@ -37,9 +37,6 @@ import androidx.compose.ui.unit.dp
  * a theme now.
  *
  * Deliberately **not** on a theme, and each for a reason the codebase has already paid for once:
- * - [InkColors], because the dual-ink beta says *which input mode* wrote a digit, and a statement that
- *   changed colour per theme would say it differently on every one.
- * - [net.luis.sudoku.ui.learn.LearnRoleColors], because those are the vocabulary a lesson is drawn with.
  * - The light/dark choice itself, which is the player's ([net.luis.sudoku.data.local.ThemeMode]); a theme
  *   supplies both variants and never decides which is showing.
  */
@@ -62,8 +59,18 @@ data class AppTheme(
 	val accents: AccentPalette,
 	val regionTintsLight: List<Color>,
 	val regionTintsDark: List<Color>,
-	val shapes: AppShapes = AppShapes()
+	val shapes: AppShapes = AppShapes(),
+	/**
+	 * The dual-ink pair (see [InkColors]). Per theme, because an ink has to read as *this theme's* mark:
+	 * Classic's orange and blue on Ember's warm board were the only cool colour on the screen. What stays
+	 * fixed is the rule, one hue per input mode in both light and dark, not the two hues themselves.
+	 */
+	val inksLight: InkColors = InkColors.LIGHT,
+	val inksDark: InkColors = InkColors.DARK
 ) {
+
+	fun inks(dark: Boolean): InkColors = if (dark) this.inksDark else this.inksLight
+
 
 	fun chrome(dark: Boolean): ChromePalette = if (dark) this.chromeDark else this.chromeLight
 
@@ -657,7 +664,9 @@ object AppThemeCatalog {
 			elevation = 0.dp,
 			pressedElevation = 0.dp,
 			containerAlpha = 0.6f
-		)
+		),
+		inksLight = EmberInksLight,
+		inksDark = EmberInksDark
 	)
 
 	/** Catalog order is shop display order. */
