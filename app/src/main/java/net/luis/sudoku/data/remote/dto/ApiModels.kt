@@ -3,6 +3,10 @@ package net.luis.sudoku.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /** Mirrors `Sudoku-Server/openapi.json` exactly - regenerated on every server `compileJava` (server-spec §6). */
+/** Only the field the update notice reads; `GET /health` carries more. */
+@Serializable
+data class HealthResponse(val version: String? = null)
+
 @Serializable
 data class ServerInfoResponse(
 	val serverId: String? = null,

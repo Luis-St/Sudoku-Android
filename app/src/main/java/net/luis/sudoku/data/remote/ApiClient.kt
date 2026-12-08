@@ -18,6 +18,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import net.luis.sudoku.data.remote.dto.AccountResponse
+import net.luis.sudoku.data.remote.dto.HealthResponse
 import net.luis.sudoku.data.remote.dto.LearnProgressEntry
 import net.luis.sudoku.data.remote.dto.LearnProgressResponse
 import net.luis.sudoku.data.remote.dto.LearnSyncRequest
@@ -78,6 +79,16 @@ import javax.inject.Inject
  * noted here since this is the class that would get that wrong; no endpoint used in A8 carries one yet.
  */
 class ApiClient @Inject constructor(private val client: HttpClient, private val sessionGuard: AuthFailureListener) {
+
+	/**
+	 * The build the server is running, from `GET /health`, which sits outside `/api` and needs no session.
+	 *
+	 * Read whatever the status: a server whose database is down answers 503 with the same body, and its
+	 * version is still true. Not passed through [handle], because a health body is not an error body and
+	 * nothing here says anything about the session.
+	 */
+	suspend fun serverVersion(baseUrl: String): String? =
+		this.client.get("${baseUrl.trimEnd('/')}/health").body<HealthResponse>().version
 
 	suspend fun serverInfo(baseUrl: String): ServerInfoResponse =
 		handle(this.client.get(url(baseUrl, "server-info")))

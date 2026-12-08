@@ -143,6 +143,10 @@
 	-->
 	<string name="dialog_rejoin_match_title">Your match is still running</string>
 	<string name="dialog_rejoin_match_message">Closing the app did not leave your match, so the other players are waiting for you. Go back in, or leave it now: leaving ends the match for everybody straight away instead of making them wait out the timer.</string>
+	<string name="dialog_update_available_title">Update available</string>
+	<string name="dialog_update_available_message">Version %1$s of the app is out. You are using version %2$s.</string>
+	<string name="action_download_update">Download</string>
+	<string name="action_later">Later</string>
 	<string name="action_rejoin_match">Back to the match</string>
 	<string name="action_leave_match">Leave the match</string>
 

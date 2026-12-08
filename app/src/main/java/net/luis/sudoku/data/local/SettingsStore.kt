@@ -215,6 +215,13 @@ class SettingsStore @Inject constructor(@SettingsDataStore private val dataStore
 		this.dataStore.edit { it[BETA_INPUT_GUARD] = enabled }
 	}
 
+	/** The newest app version the player has already been told about, or `null` if none yet. */
+	suspend fun lastAnnouncedVersion(): String? = this.dataStore.data.first()[LAST_ANNOUNCED_VERSION]
+
+	suspend fun setLastAnnouncedVersion(version: String) {
+		this.dataStore.edit { it[LAST_ANNOUNCED_VERSION] = version }
+	}
+
 	suspend fun setBoardThemeId(id: String) {
 		this.dataStore.edit { it[BOARD_THEME_ID] = id }
 	}
@@ -254,6 +261,7 @@ class SettingsStore @Inject constructor(@SettingsDataStore private val dataStore
 		val BETA_INPUT_GUARD = booleanPreferencesKey("beta_input_guard")
 		val LAST_REMINDER_DATE = stringPreferencesKey("last_reminder_date")
 		val LEARN_BRIEF_SKIPPED = stringSetPreferencesKey("learn_brief_skipped_levels")
+		val LAST_ANNOUNCED_VERSION = stringPreferencesKey("last_announced_app_version")
 
 		fun enabledKey(kind: ReminderKind) = when (kind) {
 			ReminderKind.DAILY -> DAILY_REMINDER_ENABLED

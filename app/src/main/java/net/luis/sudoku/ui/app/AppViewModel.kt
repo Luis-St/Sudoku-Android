@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import net.luis.sudoku.BuildConfig
 import net.luis.sudoku.data.local.DailyStore
 import net.luis.sudoku.data.local.PreferenceSettings
 import net.luis.sudoku.data.local.ReminderKind
@@ -21,6 +22,7 @@ import net.luis.sudoku.data.remote.SessionEndReason
 import net.luis.sudoku.data.remote.SessionGuard
 import net.luis.sudoku.data.remote.dto.MatchMode
 import net.luis.sudoku.difficulty.Difficulty
+import net.luis.sudoku.domain.AppVersionRules
 import net.luis.sudoku.domain.DailyController
 import net.luis.sudoku.notification.DailyReminderScheduler
 import java.time.LocalDate
@@ -82,6 +84,17 @@ class AppViewModel @Inject constructor(
 	private var askedForRunningMatch = false
 
 	/**
+	 * A newer app version the server is running and the player has not been told about yet.
+	 *
+	 * Asked once per app start, and each version is announced once: it is stored as announced when the
+	 * player closes the notice, so a later start stays quiet until the server moves on again.
+	 */
+	var availableUpdate by mutableStateOf<String?>(null)
+		private set
+
+	private var askedForServerVersion = false
+
+	/**
 	 * The daily difficulty to show as selected in settings (daily item 1). That is the *pending* choice when
 	 * one is queued, not the active one: a change takes effect tomorrow (feature-spec §8.1), and showing
 	 * today's active difficulty would make the setting look like it silently ignored the player.
@@ -108,6 +121,7 @@ class AppViewModel @Inject constructor(
 				// Asked here rather than in a one-shot read at startup because signing in is what makes the
 				// question answerable, and on a cold start that may land after this model is built.
 				this@AppViewModel.askForRunningMatch(it)
+				this@AppViewModel.askForServerVersion(it)
 			}
 		}
 		this.viewModelScope.launch {
@@ -151,6 +165,39 @@ class AppViewModel @Inject constructor(
 			}
 			this@AppViewModel.runningMatch = match?.let { RunningMatch(it.matchId, it.mode ?: MatchMode.COOP.name, it.stake) }
 		}
+	}
+
+	/**
+	 * Needs only a server URL, not a session: `/health` is public, and a signed out player still installed
+	 * an app that is out of date. Its own coroutine for the same reason as [askForRunningMatch].
+	 */
+	private fun askForServerVersion(config: ServerConfig) {
+		val baseUrl = config.serverUrl
+		if (this.askedForServerVersion || baseUrl == null) {
+			return
+		}
+		this.askedForServerVersion = true
+		this.viewModelScope.launch {
+			val serverVersion = try {
+				this@AppViewModel.api.serverVersion(baseUrl)
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				// Silent: background work, and the top bar already reports an unreachable server.
+				null
+			}
+			val lastAnnounced = this@AppViewModel.settingsStore.lastAnnouncedVersion()
+			if (AppVersionRules.shouldAnnounce(BuildConfig.VERSION_NAME, serverVersion, lastAnnounced)) {
+				this@AppViewModel.availableUpdate = serverVersion
+			}
+		}
+	}
+
+	/** The player has seen the notice; this version is never announced again. */
+	fun dismissAvailableUpdate() {
+		val version = this.availableUpdate ?: return
+		this.availableUpdate = null
+		this.viewModelScope.launch { this@AppViewModel.settingsStore.setLastAnnouncedVersion(version) }
 	}
 
 	/** The player is going back in. The dialog closes; the caller navigates. */

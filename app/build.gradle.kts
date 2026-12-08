@@ -72,6 +72,8 @@ android {
 	}
 	buildFeatures {
 		compose = true
+		// For BuildConfig.VERSION_NAME, which the update notice compares against the server's version.
+		buildConfig = true
 	}
 	testOptions {
 		unitTests {
