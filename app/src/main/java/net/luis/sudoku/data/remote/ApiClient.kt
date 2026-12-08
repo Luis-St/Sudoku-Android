@@ -452,6 +452,13 @@ class ApiClient @Inject constructor(private val client: HttpClient, private val 
 	suspend fun playerStats(baseUrl: String, token: String, playerId: String): List<StatsEntryResponse> =
 		handle(this.client.get(urlV2(baseUrl, "players/$playerId/stats")) { authorized(token) })
 
+	/**
+	 * The daily puzzle's own statistics, in the same shape as [playerStats]. A server older than the route
+	 * answers 404, which the callers treat as "no daily statistics" and show nothing for.
+	 */
+	suspend fun playerDailyStats(baseUrl: String, token: String, playerId: String): List<StatsEntryResponse> =
+		handle(this.client.get(url(baseUrl, "players/$playerId/daily-stats")) { authorized(token) })
+
 	/** Hints used are deliberately not exposed here (server-spec §9). */
 	suspend fun dailyLeaderboard(baseUrl: String, token: String, difficultyIndex: Int): List<LeaderboardEntryResponse> =
 		handle(this.client.get(urlV2(baseUrl, "daily/leaderboard?difficulty=$difficultyIndex")) { authorized(token) })

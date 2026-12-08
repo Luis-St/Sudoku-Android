@@ -70,30 +70,7 @@ fun StatsScreen(modifier: Modifier = Modifier, viewModel: StatsViewModel = hiltV
 
 		if (viewModel.serverStatsByTier.isNotEmpty()) {
 			SectionCard(title = stringResource(R.string.stats_by_tier_header), modifier = Modifier.padding(top = 12.dp)) {
-				Column {
-					viewModel.serverStatsByTier.forEachIndexed { index, entry ->
-						if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-						val label = ("${entry.size}×${entry.size} " + (entry.variant ?: "")).trim() +
-							" " + stringResource(R.string.stats_tier_difficulty_suffix, entry.difficulty)
-						// gamesPlayed can legitimately be 0 for a tier the server knows about but this
-						// player has never attempted - guard the division rather than rendering NaN.
-						val fraction = if (entry.gamesPlayed > 0) entry.solved.toFloat() / entry.gamesPlayed else 0f
-
-						ProgressRow(
-							label = label,
-							value = stringResource(R.string.stats_tier_solved_fraction, entry.solved, entry.gamesPlayed),
-							fraction = fraction
-						)
-						entry.bestTimeMs?.let { best ->
-							Text(
-								text = stringResource(R.string.stats_tier_best, formatMs(best)),
-								style = MaterialTheme.typography.bodySmall,
-								color = MaterialTheme.colorScheme.onSurfaceVariant
-							)
-						}
-					}
-				}
+				TierStatsRows(viewModel.serverStatsByTier)
 			}
 		} else if (!viewModel.serverConnected) {
 			// Only when there is no server to have asked. A connected player whose server did not answer is
@@ -105,6 +82,12 @@ fun StatsScreen(modifier: Modifier = Modifier, viewModel: StatsViewModel = hiltV
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				modifier = Modifier.padding(top = 16.dp)
 			)
+		}
+
+		if (viewModel.dailyStatsByTier.isNotEmpty()) {
+			SectionCard(title = stringResource(R.string.stats_daily_header), modifier = Modifier.padding(top = 12.dp)) {
+				TierStatsRows(viewModel.dailyStatsByTier)
+			}
 		}
 	}
 
@@ -130,7 +113,3 @@ private fun StatTile(label: String, value: String) {
 	}
 }
 
-private fun formatMs(millis: Long): String {
-	val totalSeconds = millis / 1000
-	return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
-}

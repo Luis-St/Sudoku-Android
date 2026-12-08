@@ -285,6 +285,7 @@
 	<string name="stats_hints_used">Hints used: %1$d</string>
 	<string name="stats_lives_lost">Lives lost: %1$d</string>
 	<string name="stats_by_tier_header">By tier (server)</string>
+	<string name="stats_daily_header">Daily puzzle (server)</string>
 	<string name="stats_tier_difficulty_suffix">difficulty %1$d</string>
 	<string name="stats_tier_solved_fraction">%1$d/%2$d solved</string>
 	<string name="stats_tier_best_suffix">, best time %1$s</string>

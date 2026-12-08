@@ -17,6 +17,7 @@ import net.luis.sudoku.data.remote.dto.PlayerResponse
 import net.luis.sudoku.data.remote.dto.StatsEntryResponse
 import net.luis.sudoku.domain.GameResultUploader
 import net.luis.sudoku.ui.navigation.Routes
+import net.luis.sudoku.ui.stats.DailyStatsLoader
 import javax.inject.Inject
 
 /**
@@ -43,6 +44,10 @@ class PlayerDetailViewModel @Inject constructor(
 		private set
 
 	var statsByTier by mutableStateOf<List<StatsEntryResponse>>(emptyList())
+		private set
+
+	/** The daily puzzle's own statistics by tier; empty, and not drawn, on a server older than the route. */
+	var dailyStatsByTier by mutableStateOf<List<StatsEntryResponse>>(emptyList())
 		private set
 
 	/**
@@ -100,6 +105,7 @@ class PlayerDetailViewModel @Inject constructor(
 				this@PlayerDetailViewModel.statsByTier = this@PlayerDetailViewModel.apiClient
 					.playerStats(baseUrl, token, id)
 					.filter { it.gamesPlayed > 0 }
+				this@PlayerDetailViewModel.dailyStatsByTier = DailyStatsLoader.load(this@PlayerDetailViewModel.apiClient, baseUrl, token, id)
 			} catch (e: ApiException) {
 				this@PlayerDetailViewModel.errorMessage = e.message ?: e.code
 				this@PlayerDetailViewModel.errorCode = e.code

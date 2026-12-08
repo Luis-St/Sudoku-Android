@@ -182,6 +182,7 @@
 	<string name="stats_hints_used">Verwendete Tipps: %1$d</string>
 	<string name="stats_lives_lost">Verlorene Leben: %1$d</string>
 	<string name="stats_by_tier_header">Nach Stufe (Server)</string>
+	<string name="stats_daily_header">Tagesrätsel (Server)</string>
 	<string name="stats_tier_difficulty_suffix">Schwierigkeit %1$d</string>
 	<string name="stats_tier_solved_fraction">%1$d/%2$d gelöst</string>
 	<string name="stats_tier_best_suffix">, Bestzeit %1$s</string>

@@ -44,6 +44,13 @@ class StatsViewModel @Inject constructor(
 	var serverStatsByTier by mutableStateOf<List<StatsEntryResponse>>(emptyList())
 		private set
 
+	/**
+	 * The daily puzzle's own statistics by tier, live from the server only. Empty when it does not answer,
+	 * or is older than the route, and then the section is simply not drawn.
+	 */
+	var dailyStatsByTier by mutableStateOf<List<StatsEntryResponse>>(emptyList())
+		private set
+
 	var errorMessage by mutableStateOf<String?>(null)
 		private set
 
@@ -106,6 +113,7 @@ class StatsViewModel @Inject constructor(
 					// and the note in its place is an instruction to go and connect one. What is drawn instead
 					// is the mirror read above, which is normally the same numbers one sync old.
 				}
+				this@StatsViewModel.dailyStatsByTier = DailyStatsLoader.load(this@StatsViewModel.apiClient, baseUrl, token, userId)
 			}
 		}
 	}

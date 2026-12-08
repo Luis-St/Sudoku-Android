@@ -26,6 +26,7 @@ import net.luis.sudoku.R
 import net.luis.sudoku.ui.common.ProgressRow
 import net.luis.sudoku.ui.common.SectionCard
 import net.luis.sudoku.ui.common.friendlyErrorMessage
+import net.luis.sudoku.ui.stats.TierStatsRows
 
 /**
  * One player, in full (friends item 2): who they are, and how they are doing per difficulty tier.
@@ -118,30 +119,16 @@ fun PlayerDetailScreen(
 					color = MaterialTheme.colorScheme.onSurfaceVariant
 				)
 			} else {
-				Column {
-					viewModel.statsByTier.forEachIndexed { index, entry ->
-						if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+				TierStatsRows(viewModel.statsByTier)
+			}
+		}
 
-						val label = ("${entry.size}×${entry.size} " + (entry.variant ?: "")).trim() +
-							" " + stringResource(R.string.stats_tier_difficulty_suffix, entry.difficulty)
-						// gamesPlayed is guaranteed non-zero here (the view model drops empty tiers), but the
-						// guard stays: it costs nothing and a NaN width would silently blank the bar.
-						val fraction = if (entry.gamesPlayed > 0) entry.solved.toFloat() / entry.gamesPlayed else 0f
-
-						ProgressRow(
-							label = label,
-							value = stringResource(R.string.stats_tier_solved_fraction, entry.solved, entry.gamesPlayed),
-							fraction = fraction
-						)
-						entry.bestTimeMs?.let { best ->
-							Text(
-								text = stringResource(R.string.stats_tier_best, formatMs(best)),
-								style = MaterialTheme.typography.bodySmall,
-								color = MaterialTheme.colorScheme.onSurfaceVariant
-							)
-						}
-					}
-				}
+		if (viewModel.dailyStatsByTier.isNotEmpty()) {
+			SectionCard(
+				title = stringResource(R.string.stats_daily_header),
+				modifier = Modifier.padding(top = 12.dp)
+			) {
+				TierStatsRows(viewModel.dailyStatsByTier)
 			}
 		}
 	}
