@@ -156,11 +156,11 @@ fun HomeScreen(
 	}
 
 	if (viewModel.restoreOffline) {
-		AlertDialog(
+		AppDialog(
 			onDismissRequest = viewModel::dismissRestoreOffline,
 			title = { Text(stringResource(R.string.dialog_streak_restore_offline_title)) },
 			text = { Text(stringResource(R.string.dialog_streak_restore_offline_body)) },
-			confirmButton = { TextButton(onClick = viewModel::dismissRestoreOffline) { Text(stringResource(R.string.action_ok)) } }
+			confirmButton = { AppTextButton(text = stringResource(R.string.action_ok), onClick = viewModel::dismissRestoreOffline) }
 		)
 	}
 
@@ -169,7 +169,7 @@ fun HomeScreen(
 			onDismissRequest = viewModel::dismissError,
 			title = { Text(stringResource(R.string.dialog_error_title)) },
 			text = { Text(friendlyErrorMessage(viewModel.errorCode ?: "", message)) },
-			confirmButton = { TextButton(onClick = viewModel::dismissError) { Text(stringResource(R.string.action_ok)) } }
+			confirmButton = { AppTextButton(text = stringResource(R.string.action_ok), onClick = viewModel::dismissError) }
 		)
 	}
 }

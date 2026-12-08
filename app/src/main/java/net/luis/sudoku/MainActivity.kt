@@ -19,7 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -492,14 +491,12 @@ private fun SudokuApp(appViewModel: AppViewModel) {
 			// until the player is back on another screen.
 			if (!onGameScreen) {
 				appViewModel.availableUpdate?.let { version ->
-					AlertDialog(
+					AppDialog(
 						onDismissRequest = appViewModel::dismissAvailableUpdate,
 						title = { Text(stringResource(R.string.dialog_update_available_title)) },
 						text = { Text(stringResource(R.string.dialog_update_available_message, version, BuildConfig.VERSION_NAME)) },
 						confirmButton = {
-							TextButton(onClick = appViewModel::dismissAvailableUpdate) {
-								Text(stringResource(R.string.action_ok))
-							}
+							AppTextButton(text = stringResource(R.string.action_ok), onClick = appViewModel::dismissAvailableUpdate)
 						}
 					)
 				}

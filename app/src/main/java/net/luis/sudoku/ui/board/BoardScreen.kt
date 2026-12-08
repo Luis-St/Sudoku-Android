@@ -21,6 +21,7 @@ import net.luis.sudoku.domain.LockState
 import net.luis.sudoku.domain.LockTarget
 import net.luis.sudoku.domain.PeerHighlightRules
 import net.luis.sudoku.ui.theme.BoardPalette
+import net.luis.sudoku.ui.theme.LocalDarkTheme
 import net.luis.sudoku.ui.theme.LocalEveryOccurrencePeers
 import net.luis.sudoku.ui.theme.regionTint
 import net.luis.sudoku.domain.ExplanationFrame
@@ -157,7 +158,7 @@ fun BoardScreen(
 					hintUsed = index in hintCells,
 					hintMissingMarks = hintMissingMarks[index] ?: 0,
 					hintWrongMarks = hintWrongMarks[index] ?: 0,
-					patternFill = hintPattern?.toneOf(index)?.let { tone -> LearnRoleColors.of(tone, darkTheme, palette) },
+					patternFill = hintPattern?.toneOf(index)?.let { tone -> LearnRoleColors.of(tone, LocalDarkTheme.current, palette) },
 					patternStruck = hintPattern?.struck?.get(index) ?: 0,
 					regionTint = if (tintRegions) regionTint(regionOf(index)) else null
 				),

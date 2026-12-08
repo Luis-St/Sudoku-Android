@@ -154,7 +154,6 @@ fun CoopScreen(
 				// together - the number stays readable for exactly as long as the cell is red.
 				mistakeDigits = viewModel.mistakes,
 				mistakeCells = viewModel.mistakes.keys,
-				darkTheme = darkTheme,
 				// The technique, drawn on this player's board only: the pattern is what *they* are being walked
 				// through, and the match hears about the hint only when the run reaches the cell.
 				hintPattern = viewModel.hintPatternFrame
