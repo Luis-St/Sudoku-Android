@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -44,6 +42,8 @@ import net.luis.sudoku.ui.common.DropdownTrigger
 import net.luis.sudoku.ui.common.difficultyLabel
 import net.luis.sudoku.ui.common.OutlinedActionButton
 import net.luis.sudoku.ui.common.SectionCard
+import net.luis.sudoku.ui.common.AppTextButton
+import net.luis.sudoku.ui.common.AppDialog
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -438,16 +438,14 @@ private fun ReminderSetting(
 private fun ReminderTimeDialog(initial: LocalTime, is24Hour: Boolean, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
 	val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = is24Hour)
 
-	AlertDialog(
+	AppDialog(
 		onDismissRequest = onDismiss,
 		title = { Text(stringResource(R.string.settings_reminder_time_dialog_title)) },
 		text = { TimePicker(state = state) },
 		confirmButton = {
-			TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) {
-				Text(stringResource(R.string.action_ok))
-			}
+			AppTextButton(text = stringResource(R.string.action_ok), onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) })
 		},
-		dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
+		dismissButton = { AppTextButton(text = stringResource(R.string.action_cancel), onClick = onDismiss) }
 	)
 }
 

@@ -109,7 +109,7 @@ fun CreateMatchScreen(
 						AppFilterChip(
 							selected = mode == candidate,
 							onClick = { mode = candidate },
-							label = { Text(candidate.name) },
+							label = { Text(stringResource(candidate.labelRes())) },
 							modifier = Modifier.padding(end = 4.dp, top = 4.dp)
 						)
 					}
@@ -223,4 +223,11 @@ fun CreateMatchScreen(
 			confirmButton = { AppTextButton(text = stringResource(R.string.action_ok), onClick = viewModel::dismissError) }
 		)
 	}
+}
+
+/** What a mode is called on screen: never the enum name, which is a wire value and reads as a code. */
+private fun MatchMode.labelRes(): Int = when (this) {
+	MatchMode.RACE -> R.string.matchsetup_mode_race
+	MatchMode.DUEL -> R.string.matchsetup_mode_duel
+	MatchMode.COOP -> R.string.matchsetup_mode_coop
 }

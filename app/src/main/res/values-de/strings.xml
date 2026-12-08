@@ -159,6 +159,9 @@
 	<string name="matchsetup_match_code_label">Match-Code</string>
 	<string name="action_join_match">Match beitreten</string>
 	<string name="matchsetup_mode_label">Modus</string>
+	<string name="matchsetup_mode_race">Rennen</string>
+	<string name="matchsetup_mode_duel">Duell</string>
+	<string name="matchsetup_mode_coop">Koop</string>
 	<string name="matchsetup_join_explainer">Gib den Match-Code ein, den du bekommen hast.</string>
 
 	<!-- Multiplayer-Übersicht und Wartebereich (Multiplayer 2-4) -->

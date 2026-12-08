@@ -7,6 +7,9 @@ import android.content.res.Resources
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import android.graphics.Color as AndroidColor
+import androidx.compose.runtime.DisposableEffect
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -117,6 +120,10 @@ private class LocalizedContextWrapper(base: Context, locale: Locale) : ContextWr
 	override fun getResources(): Resources = this.localizedResources
 }
 
+/** The scrims `enableEdgeToEdge()` draws behind three-button navigation by default, kept as they were. */
+private val LightBarScrim = AndroidColor.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DarkBarScrim = AndroidColor.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -142,6 +149,19 @@ class MainActivity : ComponentActivity() {
 			// Material3 components (the date picker, for one) read their locale from LocalConfiguration, not
 			// from LocalContext, so both have to be provided or those would stay in the system language.
 			val localizedConfiguration = remember(preferences.languageTag) { localizedContext.resources.configuration }
+
+			// The system bars follow the app's own light/dark choice, not the system's: `enableEdgeToEdge()`
+			// on its own reads the system setting, so a player who picked Dark on a light phone got dark
+			// screens under a light navigation bar scrim and dark status bar icons on a dark page.
+			val darkTheme = isDarkTheme(preferences.themeMode)
+			DisposableEffect(darkTheme) {
+				val transparent = AndroidColor.TRANSPARENT
+				enableEdgeToEdge(
+					statusBarStyle = if (darkTheme) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent),
+					navigationBarStyle = if (darkTheme) SystemBarStyle.dark(DarkBarScrim) else SystemBarStyle.light(LightBarScrim, DarkBarScrim)
+				)
+				onDispose {}
+			}
 
 			CompositionLocalProvider(
 				LocalContext provides localizedContext,
