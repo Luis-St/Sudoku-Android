@@ -56,6 +56,11 @@
 	<string name="learn_train_prompt_digit">Zeile %1$d, Spalte %2$d ist ausgewählt. Wähle jetzt unten ihre Ziffer.</string>
 	<string name="learn_train_prompt_cell">Die Ziffer %1$d ist gewählt. Tippe jetzt die Zelle an, in die sie gehört.</string>
 	<string name="learn_train_refused_digit">%1$d ist nicht die Lösung der gewählten Zelle, deshalb wurde nichts eingetragen. Versuche eine andere Ziffer oder wähle eine andere Zelle.</string>
+	<string name="learn_train_task_message_erase">Diese Technik löst hier keine Zelle, sie schließt Notizen aus. Finde alle Notizen, die sie entfernt, und lösche sie im Notizmodus. Die Ziffer einzutragen, die dadurch frei wird, zählt ebenfalls.</string>
+	<string name="learn_train_prompt_select_note">Tippe eine Zelle mit einer Notiz an, die die Technik ausschließt.</string>
+	<string name="learn_train_prompt_note">Zeile %1$d, Spalte %2$d ist ausgewählt. Wähle jetzt unten die Notiz, die gelöscht werden soll.</string>
+	<string name="learn_train_prompt_note_cell">Die Ziffer %1$d ist gewählt. Tippe jetzt die Zellen an, in denen die Technik die Notiz %1$d ausschließt.</string>
+	<string name="learn_train_refused_note">%1$d lässt sich in dieser Zelle nicht ausschließen, deshalb bleibt die Notiz stehen. Versuche eine andere Notiz oder wähle eine andere Zelle.</string>
 	<string name="learn_train_marked_only">Die markierten Zellen zeigen, wo das Muster liegt. Was daraus folgt, findest du selbst heraus.</string>
 	<string name="learn_train_help_spent">Mehr Hilfe gibt diese Übung nicht.</string>
 	<string name="learn_train_solved_message">Du hast die Technik richtig angewendet.</string>

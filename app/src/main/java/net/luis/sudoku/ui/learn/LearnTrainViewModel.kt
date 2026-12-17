@@ -11,13 +11,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import net.luis.sudoku.core.CellSnapshot
 import net.luis.sudoku.core.LearnContentProvider
+import net.luis.sudoku.domain.InputMode
 import net.luis.sudoku.domain.LockState
 import net.luis.sudoku.domain.LockTarget
 import net.luis.sudoku.domain.TapAction
+import net.luis.sudoku.domain.eliminationMarksOf
 import net.luis.sudoku.domain.focusFollowsTap
+import net.luis.sudoku.domain.isEraseComplete
 import net.luis.sudoku.domain.resolveNumberButtonTap
 import net.luis.sudoku.domain.resolveTap
 import net.luis.sudoku.domain.tapReleasedFocus
+import net.luis.sudoku.domain.trainsByErasing
 import net.luis.sudoku.data.local.LearnProgressStore
 import net.luis.sudoku.learn.LearnContent
 import net.luis.sudoku.learn.LearnPuzzle
@@ -33,8 +37,9 @@ import net.luis.sudoku.domain.framesOf
  * How an exercise ended, which is the whole outcome the training records.
  *
  * [SOLVED] means the player wrote the target digit into the target cell, so they reached the placement the
- * technique proves. [PARTIAL] means they wrote a correct digit somewhere else first: the position is not
- * ruined and the exercise is done, but they got there without the technique it teaches, so it earns nothing.
+ * technique proves, or, in an erase exercise ([trainsByErasing]), erased every note the technique rules out.
+ * [PARTIAL] means they wrote a correct digit somewhere else first: the position is not ruined and the exercise
+ * is done, but they got there without the technique it teaches, so it earns nothing.
  */
 enum class TrainOutcome { SOLVED, PARTIAL }
 
@@ -46,9 +51,10 @@ enum class TrainOutcome { SOLVED, PARTIAL }
  * sees nothing has learned nothing about the technique and quite a lot of doubt about the app.
  *
  * Only wrong digits are refused now. Every other tap means what it means on a real board, so a tap on a
- * filled cell picks its digit up to look at rather than being an error.
+ * filled cell picks its digit up to look at rather than being an error. In an erase exercise the note that is a
+ * cell's solution is refused too, flagged by [note], since erasing it would make the position unsolvable.
  */
-data class TrainRefusal(val digit: Int)
+data class TrainRefusal(val digit: Int, val note: Boolean = false)
 
 /**
  * One training exercise.
@@ -61,6 +67,12 @@ data class TrainRefusal(val digit: Int)
  * generator guarantees that in this position the taught technique is the easiest thing that applies and that
  * the target is the placement it leads to, so the first digit the player writes is the whole answer to
  * "did you use it".
+ *
+ * An elimination technique from [net.luis.sudoku.domain.LEARN_ERASE_FROM_LEVEL] on is trained by erasing
+ * instead ([erasing]): the exercise opens in notes mode and is solved once every note the technique rules out
+ * is gone. The placement the eliminations unlock is often several further eliminations away there, which the
+ * player could never write down, so asking for it asked for a digit the notes on the board did not support. A
+ * pen placement still decides the exercise exactly as above, so writing the target remains a way to solve it.
  */
 @HiltViewModel
 class LearnTrainViewModel @Inject constructor(
@@ -86,11 +98,26 @@ class LearnTrainViewModel @Inject constructor(
 	/** How much help this level gives, which is the only thing the three levels differ in. */
 	val assistance: LearnContent.Assistance = LearnContent.Assistance.ofLevel(this.level)
 
+	/** Whether this exercise is solved by erasing the notes the technique rules out, see [trainsByErasing]. */
+	val erasing: Boolean = trainsByErasing(this.technique)
+
 	var puzzle by mutableStateOf<LearnPuzzle?>(null)
 		private set
 
 	var entries by mutableStateOf<Map<Int, Int>>(emptyMap())
 		private set
+
+	/**
+	 * The notes as they stand now, per cell: the shipped ones, minus what the player erased.
+	 *
+	 * Only an erase exercise ever changes them, and only by taking a shipped note away or putting one back that
+	 * was taken away. Empty until the puzzle has loaded.
+	 */
+	var pencilMarks by mutableStateOf(IntArray(0))
+		private set
+
+	/** Per cell, the notes the technique rules out in this position, which an erase exercise asks to be erased. */
+	private var eliminations = IntArray(0)
 
 	/**
 	 * What is currently locked, exactly as on a real board: a cell waiting for a digit, or a digit waiting
@@ -99,9 +126,10 @@ class LearnTrainViewModel @Inject constructor(
 	 * The training used to keep a bare selected index and accept digits only into it, which is half of the
 	 * play screen's input model and the half that reads as a cut down one. It is the same [resolveTap] the
 	 * game uses now, so both orders work here too and a tap on a filled cell picks its digit up to look at.
-	 * The mode is always pen: an exercise has no notes to write, so nothing ever switches it.
+	 * The mode is pen, and nothing switches it, except in an erase exercise: that one opens in notes mode,
+	 * since erasing is what it asks for, and offers the game's pen and notes toggle.
 	 */
-	var lock by mutableStateOf(LockState())
+	var lock by mutableStateOf(LockState(mode = if (this.erasing) InputMode.PENCIL else InputMode.PEN))
 		private set
 
 	/**
@@ -131,7 +159,7 @@ class LearnTrainViewModel @Inject constructor(
 		get() {
 			val puzzle = this.puzzle ?: return emptyList()
 			val board = puzzle.board()
-			val pencil = puzzle.pencilMarks()
+			val pencil = this.pencilMarks.takeIf { it.size == board.size } ?: puzzle.pencilMarks()
 			return board.indices.map { index ->
 				CellSnapshot(
 					index = index,
@@ -201,8 +229,11 @@ class LearnTrainViewModel @Inject constructor(
 					null
 				}
 				this@LearnTrainViewModel.generationFailed = this@LearnTrainViewModel.practice && generated == null
-				this@LearnTrainViewModel.puzzle = generated ?: this@LearnTrainViewModel.contentProvider
+				val puzzle = generated ?: this@LearnTrainViewModel.contentProvider
 					.exercise(this@LearnTrainViewModel.technique, this@LearnTrainViewModel.level, this@LearnTrainViewModel.subLevel)
+				this@LearnTrainViewModel.pencilMarks = puzzle.pencilMarks()
+				this@LearnTrainViewModel.eliminations = eliminationMarksOf(puzzle.explanation(), puzzle.pencilMarks().size)
+				this@LearnTrainViewModel.puzzle = puzzle
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Exception) {
@@ -321,10 +352,19 @@ class LearnTrainViewModel @Inject constructor(
 	}
 
 	/**
+	 * The pen and notes toggle, which only an erase exercise shows: the other exercises have no notes to change.
+	 */
+	fun onModeToggle(mode: InputMode) {
+		if (this.erasing) {
+			this.lock = this.lock.withMode(mode)
+		}
+	}
+
+	/**
 	 * A tap on the number pad, resolved by the play screen's own rules ([resolveNumberButtonTap]).
 	 *
-	 * A long press writes a pencil mark in a game. An exercise has no notes, so what it resolves to is
-	 * dropped by [apply] and the press behaves as an ordinary one.
+	 * A long press writes a pencil mark in a game. Outside an erase exercise there are no notes to change, so
+	 * what it resolves to is dropped by [apply] and the press behaves as an ordinary one.
 	 */
 	fun onNumberTap(digit: Int, longPress: Boolean = false) {
 		if (this.outcome != null) {
@@ -343,12 +383,15 @@ class LearnTrainViewModel @Inject constructor(
 	 * no mistakes to count here and nothing to lose by trying, so the only thing a wrong digit left on the
 	 * board would do is make the position harder to read. It is *said* though, on the prompt line.
 	 *
-	 * A pencil mark is dropped rather than written: the mode is never anything but pen, and the one gesture
-	 * that asks for one regardless is a long press with a cell locked, which in an exercise has nothing to
-	 * write.
+	 * A pencil mark is dropped rather than written, except in an erase exercise, where it is handed to
+	 * [toggleNote]: elsewhere the mode is never anything but pen, and the one gesture that asks for one
+	 * regardless is a long press with a cell locked, which in such an exercise has nothing to write.
 	 */
 	private fun apply(action: TapAction): Boolean {
 		val puzzle = this.puzzle ?: return false
+		if (action is TapAction.TogglePencil && this.erasing) {
+			return this.toggleNote(puzzle, action.index, action.digit)
+		}
 		if (action !is TapAction.EnterPen) {
 			this.refusal = null
 			return false
@@ -379,6 +422,47 @@ class LearnTrainViewModel @Inject constructor(
 					TrainOutcome.PARTIAL
 				}
 			)
+		}
+		return false
+	}
+
+	/**
+	 * Erases a note in an erase exercise, or puts back one that was erased, and reports whether it was refused.
+	 *
+	 * A note that is the cell's solution is refused, for the same reason a wrong digit is: erasing it would leave
+	 * a position that no longer has a solution, and nothing is learned from that. Every other shipped note may be
+	 * erased, including ones the technique does not rule out, since those are true statements about the grid and
+	 * the player may have their own reason to make them. Only a note the position never had cannot be added: the
+	 * shipped notes are the complete candidate state, so a new one could only ever be wrong.
+	 *
+	 * The exercise is solved the moment the last note the technique rules out is gone.
+	 */
+	private fun toggleNote(puzzle: LearnPuzzle, index: Int, digit: Int): Boolean {
+		val bit = 1 shl digit
+		val marks = this.pencilMarks
+		if (index !in marks.indices || puzzle.board()[index] != 0 || this.entries.containsKey(index)) {
+			this.refusal = null
+			return false
+		}
+		if (marks[index] and bit == 0) {
+			// Putting back a note that was erased, which is the only undo this board has. A note the position
+			// never had stays off.
+			if (puzzle.pencilMarks()[index] and bit != 0) {
+				this.pencilMarks = marks.copyOf().also { it[index] = it[index] or bit }
+			}
+			this.refusal = null
+			return false
+		}
+		if (puzzle.solution()[index] == digit) {
+			this.refusal = TrainRefusal(digit, note = true)
+			return true
+		}
+
+		this.refusal = null
+		val erased = marks.copyOf().also { it[index] = it[index] and bit.inv() }
+		this.pencilMarks = erased
+		if (this.outcome == null && isEraseComplete(erased, this.eliminations)) {
+			this.finish(TrainOutcome.SOLVED)
 		}
 		return false
 	}

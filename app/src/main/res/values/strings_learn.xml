@@ -56,6 +56,11 @@
 	<string name="learn_train_prompt_digit">Row %1$d, column %2$d is selected. Now pick its digit below.</string>
 	<string name="learn_train_prompt_cell">The digit %1$d is picked. Now tap the cell it belongs in.</string>
 	<string name="learn_train_refused_digit">%1$d is not the solution of the selected cell, so nothing was written. Try another digit, or pick another cell.</string>
+	<string name="learn_train_task_message_erase">This technique does not solve a cell here, it rules notes out. Find every note it removes and erase them in pencil mode. Writing the digit those notes free up counts as well.</string>
+	<string name="learn_train_prompt_select_note">Tap a cell with a note the technique rules out.</string>
+	<string name="learn_train_prompt_note">Row %1$d, column %2$d is selected. Now pick the note to erase below.</string>
+	<string name="learn_train_prompt_note_cell">The digit %1$d is picked. Now tap the cells whose note %1$d the technique rules out.</string>
+	<string name="learn_train_refused_note">%1$d can not be ruled out in that cell, so the note stays. Try another note, or pick another cell.</string>
 	<string name="learn_train_marked_only">The marked cells are where the pattern sits. What follows from it is yours to work out.</string>
 	<string name="learn_train_help_spent">That was all the help this exercise gives.</string>
 	<string name="learn_train_solved_message">You applied the technique correctly.</string>

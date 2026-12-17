@@ -31,20 +31,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import net.luis.sudoku.R
+import net.luis.sudoku.domain.InputMode
 import net.luis.sudoku.learn.LearnContent
 import net.luis.sudoku.ui.common.GradientIconActionButton
 import net.luis.sudoku.ui.common.OutlinedIconActionButton
+import net.luis.sudoku.ui.common.ToggleActionButton
 import net.luis.sudoku.ui.input.NumberPad
 import net.luis.sudoku.ui.theme.ActionAccent
 import net.luis.sudoku.ui.theme.LocalBoardPalette
 import net.luis.sudoku.ui.theme.LocalDarkTheme
+import net.luis.sudoku.ui.theme.LocalInkColors
 
 /**
  * One training exercise (learn item 3), reworked so that the screen says what it wants (learn item 11).
  *
  * The board here is not the game's board and deliberately looks like less: no lives, no timer, no coins, no
  * mistake count, and no undo stack to keep. The player has one thing to do, which is to write the digit the
- * technique proves.
+ * technique proves, or, for an elimination technique from level 8 on, to erase the notes it rules out (see
+ * [net.luis.sudoku.domain.trainsByErasing]). Only that second kind shows the game's pen and notes toggle.
  *
  * What it used to leave unsaid, and now says:
  *
@@ -115,6 +119,7 @@ fun LearnTrainScreen(
 						selected = viewModel.selected,
 						activeIndex = viewModel.activeIndex,
 						lockedDigit = viewModel.lockedDigit,
+						pencilMarks = viewModel.pencilMarks,
 						modifier = Modifier.padding(vertical = 12.dp)
 					)
 
@@ -142,6 +147,11 @@ fun LearnTrainScreen(
 		// Pinned to the bottom of the screen, where a thumb reaches it, and where it is in the same place on
 		// every exercise however much the board above it has to say.
 		if (!viewModel.loading && puzzle != null) {
+			// An erase exercise is the one that writes notes, so it is the one that gets the game's toggle, in the
+			// same place relative to the pad as on the play screen.
+			if (viewModel.erasing && viewModel.outcome == null) {
+				ModeToggle(viewModel)
+			}
 			NumberPad(
 				edgeLength = BOARD_SIZE,
 				cells = viewModel.cells,
@@ -153,6 +163,30 @@ fun LearnTrainScreen(
 				modifier = Modifier.padding(vertical = 12.dp)
 			)
 		}
+	}
+}
+
+/** The game's pen and notes pair, for an erase exercise. */
+@Composable
+private fun ModeToggle(viewModel: LearnTrainViewModel) {
+	val ink = LocalInkColors.current
+	Row(
+		modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+		horizontalArrangement = Arrangement.Center
+	) {
+		ToggleActionButton(
+			text = stringResource(R.string.mode_pen),
+			selected = viewModel.lock.mode == InputMode.PEN,
+			onClick = { viewModel.onModeToggle(InputMode.PEN) },
+			accent = ink.accentOf(InputMode.PEN)
+		)
+		ToggleActionButton(
+			text = stringResource(R.string.mode_pencil),
+			selected = viewModel.lock.mode == InputMode.PENCIL,
+			onClick = { viewModel.onModeToggle(InputMode.PENCIL) },
+			accent = ink.accentOf(InputMode.PENCIL),
+			modifier = Modifier.padding(start = 8.dp)
+		)
 	}
 }
 
@@ -272,6 +306,8 @@ private fun PromptLine(viewModel: LearnTrainViewModel) {
 	val selected = viewModel.selected
 	val lockedDigit = viewModel.lockedDigit
 	val refused = refusal != null && viewModel.outcome == null
+	// The erase prompts only while notes mode is on: in pen mode an erase exercise takes digits like any other.
+	val erasingNow = viewModel.erasing && viewModel.lock.mode == InputMode.PENCIL
 
 	val outcome = viewModel.outcome
 	val message = when {
@@ -291,13 +327,18 @@ private fun PromptLine(viewModel: LearnTrainViewModel) {
 			// exactly once: here, where the player has just solved something and is looking for what it did.
 			stringResource(R.string.learn_practice_note).takeIf { viewModel.practice }
 		).joinToString(" ")
+		refusal != null && refusal.note -> stringResource(R.string.learn_train_refused_note, refusal.digit)
 		refusal != null -> stringResource(R.string.learn_train_refused_digit, refusal.digit)
 		// Row and column counted from one, like every other place the lesson names a cell.
+		selected != null && erasingNow ->
+			stringResource(R.string.learn_train_prompt_note, selected / BOARD_SIZE + 1, selected % BOARD_SIZE + 1)
 		selected != null ->
 			stringResource(R.string.learn_train_prompt_digit, selected / BOARD_SIZE + 1, selected % BOARD_SIZE + 1)
 		// The other way round, which the board now supports exactly as the game does: the digit is in hand and
 		// what is missing is the cell to put it in.
+		lockedDigit != null && erasingNow -> stringResource(R.string.learn_train_prompt_note_cell, lockedDigit)
 		lockedDigit != null -> stringResource(R.string.learn_train_prompt_cell, lockedDigit)
+		erasingNow -> stringResource(R.string.learn_train_prompt_select_note)
 		else -> stringResource(R.string.learn_train_prompt_select)
 	}
 

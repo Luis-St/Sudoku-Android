@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import net.luis.sudoku.R
+import net.luis.sudoku.domain.trainsByErasing
 import net.luis.sudoku.ui.common.GradientButton
 import net.luis.sudoku.ui.common.SectionCard
 import net.luis.sudoku.ui.theme.ActionAccent
@@ -84,7 +85,9 @@ fun LearnBriefScreen(
 
 		SectionCard(title = stringResource(R.string.learn_train_task_title)) {
 			Text(
-				text = stringResource(R.string.learn_train_task_message),
+				text = stringResource(
+					if (trainsByErasing(viewModel.technique)) R.string.learn_train_task_message_erase else R.string.learn_train_task_message
+				),
 				style = MaterialTheme.typography.bodyMedium
 			)
 		}

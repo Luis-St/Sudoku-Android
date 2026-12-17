@@ -68,10 +68,15 @@ fun LearnBoard(
 	 * The digit the player has locked, whose other occurrences are marked on the glyph rather than on the
 	 * cell behind it. Exactly the play board's rule: what the player is hunting for is where the number is.
 	 */
-	lockedDigit: Int? = null
+	lockedDigit: Int? = null,
+	/**
+	 * The notes to draw, when the player can change them (an erase exercise). `null` draws the position's own,
+	 * which is every other board in the learn area.
+	 */
+	pencilMarks: IntArray? = null
 ) {
 	val board = puzzle.board()
-	val pencil = puzzle.pencilMarks()
+	val pencil = pencilMarks?.takeIf { it.size == board.size } ?: puzzle.pencilMarks()
 	// Issue 2.2.1/2 and 2.2.1/4: the two beta features reach the lesson board as well. They are the player's
 	// own reading aids rather than anything about the lesson - what a locked digit does to a board is the same
 	// question in a training exercise as it is in a game, and having it answered differently on the two boards
