@@ -446,9 +446,10 @@ object AppThemeCatalog {
 			onSurface = OnSurfaceLight,
 			surfaceVariant = SurfaceVariantLight,
 			onSurfaceVariant = OnSurfaceVariantLight,
-			// Plain white, every tone of it: in light mode the point is that no popup is a different shade
-			// from any other, and this theme separates one from the page with its outline instead.
-			surfaces = SurfaceTones.pinned(SurfaceLight),
+			// Plain white for every container and popup, which this theme separates from the page with an
+			// outline. The two highest tones are the light blue instead: those are what keys, fields and tonal
+			// buttons are filled with, and white ones on a white page are not visible at all.
+			surfaces = SurfaceTones.pinned(SurfaceLight).copy(containerHigh = SurfaceVariantLight, containerHighest = SurfaceVariantLight),
 			outline = OutlineLight,
 			outlineVariant = OutlineVariantLight,
 			inverseSurface = InverseSurfaceLight,
@@ -488,7 +489,7 @@ object AppThemeCatalog {
 			onSurfaceVariant = OnSurfaceVariantDark,
 			// One tone up from the page, unlike light mode: a dialog painted [SurfaceDark] on a [SurfaceDark]
 			// page has no visible edge. Still one tone for all of them, which is Classic's rule.
-			surfaces = SurfaceTones.pinned(SurfaceContainerDark),
+			surfaces = SurfaceTones.pinned(SurfaceContainerDark).copy(containerHigh = SurfaceVariantDark, containerHighest = SurfaceVariantDark),
 			outline = OutlineDark,
 			outlineVariant = OutlineVariantDark,
 			inverseSurface = InverseSurfaceDark,
@@ -669,8 +670,37 @@ object AppThemeCatalog {
 		inksDark = EmberInksDark
 	)
 
-	/** Catalog order is shop display order. */
-	val ALL = listOf(EMBER, CLASSIC)
+	/**
+	 * The default look since the 2.5 redesign: an ink blue with a teal accent on faintly cool neutrals.
+	 * Generated from its seeds like every look after it - see [seededTheme].
+	 */
+	val TIDE = seededTheme(id = "tide", displayName = "Tide", primary = 0xFF2F5BD3, tertiary = 0xFF00897B)
+
+	/** Muted green on warm sand. */
+	val GROVE = seededTheme(
+		id = "grove",
+		displayName = "Grove",
+		primary = 0xFF3B7D4F,
+		secondary = 0xFF8A7B5A,
+		tertiary = 0xFFB5793A,
+		neutralChroma = 0.010
+	)
+
+	/** Violet with a coral accent - the most colourful of the set. */
+	val ORCHID = seededTheme(id = "orchid", displayName = "Orchid", primary = 0xFF7B4FD6, tertiary = 0xFFE0654A)
+
+	/** Pure greys with one electric blue, for a player who wants the board and nothing else. */
+	val GRAPHITE = seededTheme(
+		id = "graphite",
+		displayName = "Graphite",
+		primary = 0xFF1F6FEB,
+		secondary = 0xFF5F6368,
+		tertiary = 0xFFE3A008,
+		neutralChroma = 0.0
+	)
+
+	/** Catalog order is shop display order, and the settings picker's. */
+	val ALL = listOf(TIDE, GROVE, ORCHID, GRAPHITE, EMBER, CLASSIC)
 
 	fun byId(id: String): AppTheme = ALL.firstOrNull { it.id == id } ?: CLASSIC
 }

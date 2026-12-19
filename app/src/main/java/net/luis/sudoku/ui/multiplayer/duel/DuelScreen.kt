@@ -1,5 +1,9 @@
 package net.luis.sudoku.ui.multiplayer.duel
 
+import net.luis.sudoku.ui.common.StatusPill
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -92,15 +96,33 @@ fun DuelScreen(
 	PlayLayout(
 		modifier = modifier.padding(12.dp),
 		board = {
-			Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-				Text(stringResource(R.string.duel_you_bank, formatMs(viewModel.myBankMs)))
-				Text(stringResource(if (viewModel.isMyTurn) R.string.duel_your_turn else R.string.duel_opponent_turn))
-				Text(stringResource(R.string.duel_them_bank, formatMs(viewModel.opponentBankMs)))
+			// A chess clock: the side whose time is running is the filled one, so whose turn it is can be seen
+			// from the corner of the eye. The sentence between them still says it in words.
+			Row(
+				modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+				verticalAlignment = Alignment.CenterVertically
+			) {
+				StatusPill(stringResource(R.string.duel_you_bank, formatMs(viewModel.myBankMs)), active = viewModel.isMyTurn)
+				Text(
+					text = stringResource(if (viewModel.isMyTurn) R.string.duel_your_turn else R.string.duel_opponent_turn),
+					style = MaterialTheme.typography.labelLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					textAlign = TextAlign.Center,
+					modifier = Modifier.weight(1f)
+				)
+				StatusPill(stringResource(R.string.duel_them_bank, formatMs(viewModel.opponentBankMs)), active = !viewModel.isMyTurn)
 			}
 
 			// Stakes are duel-only (feature-spec §10.2) - escrowed server-side, winner takes the whole pot.
 			if (stake > 0) {
-				Text(stringResource(R.string.duel_stake_display, stake), modifier = Modifier.padding(bottom = 8.dp))
+				Text(
+					text = stringResource(R.string.duel_stake_display, stake),
+					style = MaterialTheme.typography.labelLarge,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+					textAlign = TextAlign.Center
+				)
 			}
 
 			BoardScreen(

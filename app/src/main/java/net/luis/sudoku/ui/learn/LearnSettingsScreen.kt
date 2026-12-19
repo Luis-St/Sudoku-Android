@@ -19,7 +19,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import net.luis.sudoku.R
 import net.luis.sudoku.learn.LearnContent
 import net.luis.sudoku.ui.common.AppSwitch
-import net.luis.sudoku.ui.common.SectionCard
+import net.luis.sudoku.ui.common.SettingsGroup
+import net.luis.sudoku.ui.common.SettingsRow
 
 /**
  * The learn area's settings: at present, which training levels still explain themselves before the board.
@@ -40,30 +41,20 @@ fun LearnSettingsScreen(
 			.verticalScroll(rememberScrollState())
 			.padding(horizontal = 16.dp, vertical = 8.dp)
 	) {
-		SectionCard(title = stringResource(R.string.learn_settings_brief_title)) {
-			Column {
-				Text(
-					text = stringResource(R.string.learn_settings_brief_body),
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-					modifier = Modifier.padding(bottom = 8.dp)
+		SettingsGroup(title = stringResource(R.string.learn_settings_brief_title)) {
+			Text(
+				text = stringResource(R.string.learn_settings_brief_body),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
+			)
+			for (level in 1..LearnContent.LEVELS) {
+				val shown = level !in viewModel.briefSkipped
+				SettingsRow(
+					title = stringResource(R.string.learn_settings_brief_level, level),
+					onClick = { viewModel.setBriefShown(level, !shown) },
+					trailing = { AppSwitch(checked = shown, onCheckedChange = { viewModel.setBriefShown(level, it) }) }
 				)
-				for (level in 1..LearnContent.LEVELS) {
-					Row(
-						modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-						horizontalArrangement = Arrangement.SpaceBetween,
-						verticalAlignment = Alignment.CenterVertically
-					) {
-						Text(
-							text = stringResource(R.string.learn_settings_brief_level, level),
-							style = MaterialTheme.typography.bodyLarge
-						)
-						AppSwitch(
-							checked = level !in viewModel.briefSkipped,
-							onCheckedChange = { shown -> viewModel.setBriefShown(level, shown) }
-						)
-					}
-				}
 			}
 		}
 	}

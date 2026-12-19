@@ -82,6 +82,8 @@ import net.luis.sudoku.ui.multiplayer.setup.JoinMatchScreen
 import net.luis.sudoku.ui.multiplayer.wait.MatchWaitScreen
 import net.luis.sudoku.ui.multiplayer.players.PlayerDetailScreen
 import net.luis.sudoku.ui.multiplayer.players.PlayersScreen
+import net.luis.sudoku.ui.navigation.AppBottomBar
+import net.luis.sudoku.ui.navigation.AppTab
 import net.luis.sudoku.ui.navigation.PlayMode
 import net.luis.sudoku.ui.presence.MatchRequestOverlay
 import net.luis.sudoku.ui.presence.PresenceViewModel
@@ -198,33 +200,27 @@ private fun SudokuApp(appViewModel: AppViewModel) {
 	}
 	val backStackEntry by navController.currentBackStackEntryAsState()
 	val route = backStackEntry?.destination?.route
-	val onHome = route == Routes.HOME
-	// General items 1-3: a top-bar button is only drawn where it leads somewhere the player is not already,
-	// and a board gets none of them at all.
-	//
-	// Every one of these was reachable from everywhere, which produced a settings icon on the settings
-	// screen, a players icon on the players screen, and a row of ways to leave a running, timed puzzle sitting
-	// permanently above the board. What survives on a board is the server warning, because that is a status
-	// rather than a way out of the game.
-	//
-	// Gated by **area, not by route**. Checking the single route was the bug: the account screen is a
-	// sub-screen of settings and the profile is a sub-screen of the players list, so both fell outside the
-	// test and got the full set of icons back one tap into the very section they belong to.
-	//
-	// Inside either area both icons are gone. Neither leads anywhere from there - one is where you already
-	// are, and the other is the peer section, which is reached from home like everything else.
+	// A board gets no navigation at all: what survives over one is the server warning and the board's own actions.
 	val onGameScreen = route == Routes.PLAY || route == Routes.MULTIPLAYER
-	val inSettingsArea = route == Routes.SETTINGS || route == Routes.ACCOUNT || route == Routes.LEARN_SETTINGS
-	val inPlayersArea = route == Routes.FRIENDS || route == Routes.PLAYER_DETAIL
-	// Learn item 9: the wiki and everything under it is an area of its own, and it gets the same treatment
-	// the other two do. A player reading about a technique is not on their way to the players list, and the
-	// settings icon over a page of body text is one tap out of the thing they came to read.
-	//
-	// The whole area, list included, and not only the pages below it: the list is reached from home and from
-	// a running board, both of which have those icons already, so drawing them again here says nothing.
+	// The wiki and everything under it, which gets the theme and language toggles.
 	val inLearnArea = route == Routes.LEARN || route == Routes.LEARN_TECHNIQUE || route == Routes.LEARN_EXAMPLE ||
 		route == Routes.LEARN_LEVELS || route == Routes.LEARN_TRAIN || route == Routes.LEARN_BRIEF
-	val showTopLevelNavigation = !onGameScreen && !inSettingsArea && !inPlayersArea && !inLearnArea
+	// 2.5 redesign: the top-level areas are tabs in a bottom bar now, so the top bar no longer carries the
+	// players and settings icons. The bar shows on the tab roots only - never on a board, never one level
+	// down, and never on the wiki opened from a running board (reference mode), which is a detour out of a
+	// game rather than the learn tab.
+	val reference = backStackEntry?.arguments?.getBoolean(Routes.ARG_REFERENCE) ?: false
+	val signedIn = appViewModel.serverConfig.isConfigured && appViewModel.serverConfig.isAuthenticated
+	val tabs = buildList {
+		add(AppTab.HOME)
+		add(AppTab.LEARN)
+		add(AppTab.STATS)
+		// Feature-spec 9.1: no multiplayer UI at all until a server is configured and signed in.
+		if (signedIn) add(AppTab.PLAYERS)
+		add(AppTab.SETTINGS)
+	}
+	val currentTab = tabs.firstOrNull { it.route == route && !(it == AppTab.LEARN && reference) }
+	val onTabRoot = currentTab != null
 	// Game item 3: the play screen publishes its share action here, so it renders next to settings.
 	val gameTopBarActions = remember { GameTopBarActions() }
 	// The same idea for a running match's connection status, and the same reason it is up here rather than
@@ -262,7 +258,7 @@ private fun SudokuApp(appViewModel: AppViewModel) {
 				title = { Text(titleFor(route), style = MaterialTheme.typography.titleLarge) },
 				colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
 				navigationIcon = {
-					if (!onHome) {
+					if (!onTabRoot) {
 						// General item 5: on a board this is a *cancel*, not a back step. Popping one entry landed
 						// the player wherever they happened to come from - the generator, the lobby, a share code -
 						// and did it silently, mid-puzzle, on one stray tap. It asks first and then goes home.
@@ -374,39 +370,20 @@ private fun SudokuApp(appViewModel: AppViewModel) {
 					if (inLearnArea) {
 						LanguageToggle(current = language, onSelect = appViewModel::setLanguageTag)
 					}
-					// UI item 9: the friends button sits immediately left of settings, and only exists once a
-					// server is configured and signed in (feature-spec §9.1's "no multiplayer UI anywhere").
-					if (appViewModel.serverConfig.isConfigured && appViewModel.serverConfig.isAuthenticated) {
-						if (showTopLevelNavigation) IconButton(onClick = { navController.navigate(Routes.FRIENDS) }) {
-							// Invite item 2: the popup is transient, so the badge is what is left behind. It rides
-							// the players button because the players screen is the way to whoever sent the invite,
-							// and it counts rather than just dotting - two waiting invites is a different situation
-							// from one, and the count is the only place that shows.
-							val pending = presenceViewModel.pendingRequests
-							BadgedBox(
-								badge = {
-									if (pending.isNotEmpty()) {
-										Badge(
-											containerColor = MaterialTheme.colorScheme.error,
-											contentColor = MaterialTheme.colorScheme.onError
-										) { Text(pending.size.toString()) }
-									}
-								}
-							) {
-								Icon(painterResource(R.drawable.ic_multiplayer), contentDescription = stringResource(R.string.tab_friends))
-							}
-						}
-					}
-					// UI item 7: settings top right, except inside the settings or players area and on a board.
-					if (showTopLevelNavigation) {
-						AppIconButton(
-							icon = Icons.Filled.Settings,
-							contentDescription = stringResource(R.string.tab_settings),
-							onClick = { navController.navigate(Routes.SETTINGS) }
-						)
-					}
+					// The players and settings icons that used to end this row are tabs in the bottom bar now;
+					// the invite count rides the players tab (see AppBottomBar).
 				}
 			)
+		},
+		bottomBar = {
+			if (onTabRoot) {
+				AppBottomBar(
+					tabs = tabs,
+					current = currentTab,
+					pendingInvites = presenceViewModel.pendingRequests.size,
+					onSelect = { tab -> navController.openTab(tab) }
+				)
+			}
 		}
 	) { innerPadding ->
 		Box(modifier = Modifier.padding(innerPadding)) {
@@ -528,7 +505,8 @@ private fun SudokuApp(appViewModel: AppViewModel) {
 					onDismiss = appViewModel::acknowledgeSessionEnd,
 					onOpenSettings = {
 						appViewModel.acknowledgeSessionEnd()
-						navController.navigate(Routes.SETTINGS)
+						// The tab itself, not the stack it was left with: that one may end on the account screen.
+						navController.openTab(AppTab.SETTINGS, restore = false)
 					}
 				)
 			}
@@ -640,6 +618,27 @@ private fun titleFor(route: String?): String = when (route) {
 	else -> stringResource(R.string.app_name)
 }
 
+/**
+ * The one way onto a tab, from the bottom bar and from any button that leads to the same place.
+ *
+ * Home is popped back to rather than navigated to. It is the root every tab sits on, and Navigation files
+ * the stack popped off a root under that root as well, so *navigating* home with `restoreState` brought back
+ * the tab that had just been left, however often home was pressed.
+ *
+ * @param restore whether the tab comes back as it was left, scroll position included
+ */
+private fun NavHostController.openTab(tab: AppTab, restore: Boolean = true) {
+	if (tab == AppTab.HOME) {
+		this.popBackStack(Routes.HOME, inclusive = false, saveState = true)
+		return
+	}
+	this.navigate(tab.target) {
+		popUpTo(Routes.HOME) { saveState = true }
+		launchSingleTop = true
+		restoreState = restore
+	}
+}
+
 @Composable
 private fun AppNavHost(
 	navController: NavHostController,
@@ -657,11 +656,10 @@ private fun AppNavHost(
 				onOpenGenerator = { navController.navigate(Routes.GENERATOR) },
 				onOpenEnterCode = { navController.navigate(Routes.ENTER_CODE) },
 				onOpenShop = { navController.navigate(Routes.SHOP) },
-				onOpenStats = { navController.navigate(Routes.STATS) },
 				// The hub, not a match: creating and joining are separate destinations now (multiplayer item 2).
 				onOpenMultiplayer = { navController.navigate(Routes.MULTIPLAYER_HUB) },
 				// Deliberately not gated on a configured server: the learn area is bundled and local.
-				onOpenLearn = { navController.navigate(Routes.learn()) },
+				onOpenLearn = { navController.openTab(AppTab.LEARN) },
 				onContinue = { navController.navigate(Routes.play(PlayMode.NORMAL)) }
 			)
 		}

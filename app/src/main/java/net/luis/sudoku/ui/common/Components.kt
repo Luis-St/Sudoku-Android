@@ -3,21 +3,28 @@ package net.luis.sudoku.ui.common
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -25,12 +32,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,36 +47,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.luis.sudoku.ui.theme.Accent
 import net.luis.sudoku.ui.theme.LocalAppShapes
-import net.luis.sudoku.ui.theme.accentBrush
 import net.luis.sudoku.ui.theme.appFocusRing
 
 /**
- * Shared building blocks for the UI. The house style is **outlined, not filled**: primary actions get a
- * hairline outline and the accent gradient only where emphasis is genuinely needed ([GradientButton]), so
- * a screen full of actions doesn't turn into a wall of solid color blocks.
+ * The app's bespoke controls, in the 2.5 design language: flat, tonal and pill shaped.
  *
- * Nothing here holds a colour, a radius, a border width or an elevation of its own. Every one of those
- * comes from `MaterialTheme.colorScheme` or from [net.luis.sudoku.ui.theme.AppShapes], which a theme
- * supplies - so a purchased look reaches every button, panel, popup and switch in the app without any of
- * these functions knowing which theme is on. A component that asked *which* theme it was drawing would
- * have to be edited for every theme ever added; a component that reads named roles never does.
+ * Three button weights and nothing else, so a screen always says which action matters most:
+ * - [GradientButton] is the **filled** button - the one thing to press. The name survives from the
+ *   gradient era so the call sites did not all have to move; the fill is now one flat colour.
+ * - [OutlinedActionButton] is the **tonal** button - a real button, but not the primary one.
+ * - [AppTextButton] (in `AppControls.kt`) is the quiet one, for dialogs and inline actions.
+ *
+ * Every colour comes from the scheme or from the theme's accent slots, never from a literal, and nothing
+ * here asks which theme is on.
  */
 
+/** The minimum height of every button, which is also Material's minimum touch target. */
+private val BUTTON_MIN_HEIGHT = 48.dp
+
+private val ACTION_BUTTON_PADDING = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+
 /**
- * The default action button: outlined, and **raised** (visual item 5). A hairline outline on the page's
- * own background left these reading as inert boxes rather than as things to press, so they now sit on an
- * opaque surface with a real shadow - the outline still carries the light-blue accent, the elevation is
- * what says "button".
+ * The tonal button: a pressable pill on the container tone, for every action that is not the primary one.
+ *
+ * @param borderColor draws an outline in that colour. Only the board's tool row uses it, where a toggle that
+ *   is off still has to read as a control next to one that is on
  */
 @Composable
 fun OutlinedActionButton(
@@ -79,40 +97,32 @@ fun OutlinedActionButton(
 	enabled: Boolean = true,
 	icon: ImageVector? = null,
 	iconPainter: Painter? = null,
-	/** `true` when [iconPainter] is a full-color drawable rather than a tintable glyph - see `ButtonLabel`. */
 	iconIsArtwork: Boolean = false,
-	/**
-	 * Game item 2 (2.1.0): an outline of the caller's own, for the buttons that sit **on a board**.
-	 *
-	 * The play screens draw theirs in the text ink rather than the scheme's soft outline - a board is a page
-	 * of ruled lines and digits, and a grey hairline that reads as a button everywhere else disappears into
-	 * it. `null` everywhere else, which is the outline every other screen has always had.
-	 */
 	borderColor: Color? = null
 ) {
-	OutlinedButton(
+	val shapes = LocalAppShapes.current
+	Button(
 		onClick = onClick,
-		modifier = modifier.appFocusRing(LocalAppShapes.current.controlCorner),
+		modifier = modifier.heightIn(min = BUTTON_MIN_HEIGHT).appFocusRing(shapes.controlCorner),
 		enabled = enabled,
-		shape = raisedShape(),
-		colors = ButtonDefaults.outlinedButtonColors(
-			// Opaque, not transparent: a shadow cast by a see-through container shows through it as a
-			// grey haze instead of reading as lift.
-			containerColor = MaterialTheme.colorScheme.surface,
-			contentColor = MaterialTheme.colorScheme.onSurface
+		shape = RoundedCornerShape(shapes.controlCorner),
+		colors = ButtonDefaults.buttonColors(
+			containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+			contentColor = MaterialTheme.colorScheme.onSurface,
+			disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+			disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
 		),
-		elevation = raisedElevation(),
-		border = controlBorder(enabled, borderColor),
+		elevation = null,
+		border = borderColor?.let {
+			BorderStroke(shapes.borderWidth, it.copy(alpha = if (enabled) shapes.borderAlpha else shapes.disabledBorderAlpha))
+		},
 		contentPadding = ACTION_BUTTON_PADDING
 	) {
 		ButtonLabel(text, icon, iconPainter, iconIsArtwork)
 	}
 }
 
-/**
- * The icon-only member of the same family - undo and redo (game item 2), raised exactly like
- * [OutlinedActionButton] so a row mixing the two doesn't mix two button languages (visual item 5).
- */
+/** The tonal button with only a glyph - the training screen's step controls. */
 @Composable
 fun OutlinedIconActionButton(
 	iconPainter: Painter,
@@ -121,30 +131,24 @@ fun OutlinedIconActionButton(
 	modifier: Modifier = Modifier,
 	enabled: Boolean = true
 ) {
-	OutlinedIconButton(
+	val shapes = LocalAppShapes.current
+	IconButton(
 		onClick = onClick,
-		// IconButton takes no elevation parameter, so the lift is drawn by the modifier instead - same
-		// depth as raisedElevation(), so both button shapes cast one shadow.
-		modifier = modifier
-			.appFocusRing(LocalAppShapes.current.controlCorner)
-			.shadow(elevation = if (enabled) LocalAppShapes.current.elevation else 0.dp, shape = raisedShape()),
+		modifier = modifier.appFocusRing(shapes.controlCorner),
 		enabled = enabled,
-		shape = raisedShape(),
-		colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
-		border = controlBorder(enabled),
-		content = {
-			Icon(painter = iconPainter, contentDescription = contentDescription, modifier = Modifier.size(20.dp))
-		}
-	)
+		shape = RoundedCornerShape(shapes.controlCorner),
+		colors = IconButtonDefaults.iconButtonColors(
+			containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+			contentColor = MaterialTheme.colorScheme.onSurface
+		)
+	) {
+		Icon(painter = iconPainter, contentDescription = contentDescription, modifier = Modifier.size(20.dp))
+	}
 }
 
 /**
- * A two-state action - pen vs pencil (visual item 3). It is a *button*, not a chip: the play screen's
- * other controls are all [OutlinedActionButton]s and [GradientButton]s, and Material's `FilterChip`
- * brought its own height, corner radius and selection colours into the middle of that row.
- *
- * Selected is the gradient fill, unselected is the raised outline - the same pair every other screen uses
- * for "this one is active".
+ * A two-state control drawn as a button: filled while it is on, tonal while it is off. The board's pen and
+ * pencil toggles, the co-op note sharing, the training screen's tools.
  */
 @Composable
 fun ToggleActionButton(
@@ -161,42 +165,23 @@ fun ToggleActionButton(
 	}
 }
 
-/** The corner radius shared by every raised control (visual item 5) - the theme's, not a constant. */
+/** The fill and the ink a filled control wears for [accent], or the scheme's primary pair without one. */
 @Composable
-@ReadOnlyComposable
-private fun raisedShape() = RoundedCornerShape(LocalAppShapes.current.controlCorner)
-
-/** How far off the page a raised control sits - enough to read as lift, not so far it looks detached. */
-@Composable
-private fun raisedElevation() = ButtonDefaults.buttonElevation(
-	defaultElevation = LocalAppShapes.current.elevation,
-	pressedElevation = LocalAppShapes.current.pressedElevation,
-	disabledElevation = 0.dp
-)
-
-/**
- * A control's own outline: the theme's width, in [color] (or the scheme's outline), faded when disabled.
- *
- * The fade is applied to whichever colour is in use rather than swapping in a grey, so a board button
- * greys out exactly like every other one rather than staying at full strength once its count runs out.
- */
-@Composable
-@ReadOnlyComposable
-private fun controlBorder(enabled: Boolean, color: Color? = null): BorderStroke {
-	val shapes = LocalAppShapes.current
-	return BorderStroke(
-		shapes.borderWidth,
-		(color ?: MaterialTheme.colorScheme.outline)
-			.copy(alpha = if (enabled) shapes.borderAlpha else shapes.disabledBorderAlpha)
-	)
+private fun filledColors(accent: Accent?): Pair<Color, Color> {
+	if (accent == null) return MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+	val fill = accent.gradient().start
+	// A slot carries no "on" colour of its own, so the ink is chosen against the fill: white on anything a
+	// theme would put a label on, near-black on the rare light fill a classic gradient starts at.
+	val ink = if (fill.luminance() > 0.45f) Color(0xFF1A1A1A) else Color.White
+	return fill to ink
 }
 
 /**
- * A gradient-filled action button. [accent] picks which gradient (design item 2, home item 1); leaving it
- * `null` uses the theme's own accent sweep, which is what the single emphasised action on a screen wants.
+ * The filled button: the one action on a screen that matters most.
  *
- * Always [ACTION_BUTTON_PADDING] tall and full width, so a screen can stack these and a [DropdownTrigger]
- * together and have every row line up (new-puzzle item 1).
+ * @param accent one of the theme's action slots, for a filled control whose colour is a statement (the pen
+ *   and pencil toggles). Leave it out for an ordinary primary action, which takes the scheme's `primary`
+ * @param fillWidth whether the button stretches to the width it is given; a toggle in a row keeps its size
  */
 @Composable
 fun GradientButton(
@@ -206,47 +191,34 @@ fun GradientButton(
 	enabled: Boolean = true,
 	icon: ImageVector? = null,
 	iconPainter: Painter? = null,
-	/** `true` when [iconPainter] is a full-color drawable rather than a tintable glyph - see `ButtonLabel`. */
 	iconIsArtwork: Boolean = false,
 	accent: Accent? = null,
-	/** `false` for a button that has to size itself to its label - the pen/pencil toggles (visual item 3). */
 	fillWidth: Boolean = true
 ) {
-	val shape = raisedShape()
-	val brush = accent?.gradient()?.brush() ?: accentBrush()
-	Box(
+	val shapes = LocalAppShapes.current
+	val (fill, ink) = filledColors(accent)
+	Button(
+		onClick = onClick,
+		enabled = enabled,
+		shape = RoundedCornerShape(shapes.controlCorner),
+		elevation = null,
+		colors = ButtonDefaults.buttonColors(
+			containerColor = fill,
+			contentColor = ink,
+			disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+			disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+		),
+		contentPadding = ACTION_BUTTON_PADDING,
 		modifier = modifier
-			// Before the clip, so the ring is drawn outside the shape rather than trimmed to it.
-			.appFocusRing(LocalAppShapes.current.controlCorner)
-			.shadow(elevation = if (enabled) LocalAppShapes.current.elevation else 0.dp, shape = shape)
-			.clip(shape)
-			.then(if (enabled) Modifier.background(brush) else Modifier)
+			.heightIn(min = BUTTON_MIN_HEIGHT)
+			.appFocusRing(shapes.controlCorner)
+			.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
 	) {
-		Button(
-			onClick = onClick,
-			enabled = enabled,
-			shape = shape,
-			elevation = null,
-			colors = ButtonDefaults.buttonColors(
-				containerColor = androidx.compose.ui.graphics.Color.Transparent,
-				// White, not onPrimary: the accents are fixed saturated colors that do not follow the scheme,
-				// so onPrimary would flip to a dark ink in dark mode and vanish into the gradient.
-				contentColor = androidx.compose.ui.graphics.Color.White
-			),
-			contentPadding = ACTION_BUTTON_PADDING,
-			modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier
-		) {
-			ButtonLabel(text, icon, iconPainter, iconIsArtwork)
-		}
+		ButtonLabel(text, icon, iconPainter, iconIsArtwork)
 	}
 }
 
-/**
- * The icon-only member of the gradient family, for a single decisive action that has no room for its label.
- *
- * Filled rather than outlined, and deliberately: [OutlinedIconActionButton] is the neutral icon control, so
- * an icon that is *the* thing to press next has to differ from it by more than which glyph it carries.
- */
+/** The filled button with only a glyph - the training screen's primary step. */
 @Composable
 fun GradientIconActionButton(
 	icon: ImageVector,
@@ -255,42 +227,28 @@ fun GradientIconActionButton(
 	modifier: Modifier = Modifier,
 	accent: Accent? = null
 ) {
-	val shape = raisedShape()
-	val brush = accent?.gradient()?.brush() ?: accentBrush()
-	Box(
-		modifier = modifier
-			// See [GradientButton]: before the clip, or the ring is trimmed to the button.
-			.appFocusRing(LocalAppShapes.current.controlCorner)
-			.shadow(elevation = LocalAppShapes.current.elevation, shape = shape)
-			.clip(shape)
-			.background(brush),
-		contentAlignment = Alignment.Center
+	val shapes = LocalAppShapes.current
+	val (fill, ink) = filledColors(accent)
+	IconButton(
+		onClick = onClick,
+		shape = RoundedCornerShape(shapes.controlCorner),
+		colors = IconButtonDefaults.iconButtonColors(containerColor = fill, contentColor = ink),
+		modifier = modifier.appFocusRing(shapes.controlCorner)
 	) {
-		IconButton(
-			onClick = onClick,
-			// White for the same reason [GradientButton] uses it: the accents are fixed saturated colours
-			// that do not follow the scheme, so a scheme ink would flip and vanish into the gradient.
-			colors = IconButtonDefaults.iconButtonColors(
-				containerColor = Color.Transparent,
-				contentColor = Color.White
-			),
-			modifier = Modifier.fillMaxSize()
-		) {
-			Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
-		}
+		Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
 	}
 }
 
 /**
- * The one content padding every full-width action shares - an outlined button, a gradient button and a
- * dropdown trigger all have to measure the same or a column of them looks ragged (new-puzzle item 1).
- */
-private val ACTION_BUTTON_PADDING = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
-
-/**
- * A dropdown that looks exactly like a [GradientButton] and opens a menu as wide as itself (new-puzzle
- * item 1). Material's own `ExposedDropdownMenuBox` is deliberately not used: it is a text field, so it
- * carries a field's height, label slot and focus behaviour, none of which can be made to match a button.
+ * A picker that opens a menu: drawn as a field, with the current choice left-aligned and a chevron on the
+ * right, so it reads as "a value you can change" rather than as an action.
+ *
+ * For two to four short options prefer [SegmentedPicker], which shows every choice at once.
+ *
+ * @param label an optional caption inside the field, above the value
+ * @param accent ignored since the redesign: a picker is a field, and fields do not wear accent colours. Kept
+ *   so the call sites did not all have to move
+ * @param outlined ignored for the same reason
  */
 @Composable
 fun <T> DropdownTrigger(
@@ -300,53 +258,55 @@ fun <T> DropdownTrigger(
 	onSelect: (T) -> Unit,
 	modifier: Modifier = Modifier,
 	accent: Accent? = null,
-	/**
-	 * Settings item 1: draw the trigger as an [OutlinedActionButton] rather than a [GradientButton].
-	 *
-	 * The generator's pickers *are* the screen - three gradient triggers and a start button, and the
-	 * gradient is what makes them read as the choices being made. A settings screen is a list of quiet
-	 * rows, and three saturated gradient bars in it drowned out the one button on the page that leads
-	 * somewhere ("Server and account"). Same width, height and menu either way; only the fill differs.
-	 */
-	outlined: Boolean = false
+	outlined: Boolean = false,
+	label: String? = null
 ) {
 	var expanded by remember { mutableStateOf(false) }
-	// The menu is placed against the trigger's own measured width so it can never be narrower than the
-	// button that opened it - DropdownMenu otherwise sizes itself to its widest item.
 	var widthPx by remember { mutableIntStateOf(0) }
 	val density = LocalDensity.current
+	val shapes = LocalAppShapes.current
 
 	Box(modifier = modifier.fillMaxWidth().onSizeChanged { widthPx = it.width }) {
-		if (outlined) {
-			OutlinedActionButton(
-				text = selectedLabel,
-				onClick = { expanded = true },
-				icon = Icons.Filled.KeyboardArrowDown,
-				modifier = Modifier.fillMaxWidth()
-			)
-		} else {
-			GradientButton(
-				text = selectedLabel,
-				onClick = { expanded = true },
-				icon = Icons.Filled.KeyboardArrowDown,
-				accent = accent,
-				modifier = Modifier.fillMaxWidth()
-			)
+		Surface(
+			onClick = { expanded = true },
+			shape = RoundedCornerShape(shapes.fieldCorner),
+			color = MaterialTheme.colorScheme.surfaceContainerHighest,
+			contentColor = MaterialTheme.colorScheme.onSurface,
+			modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).appFocusRing(shapes.fieldCorner)
+		) {
+			Row(
+				modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+				verticalAlignment = Alignment.CenterVertically
+			) {
+				Column(modifier = Modifier.weight(1f)) {
+					if (label != null) {
+						Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+					}
+					Text(selectedLabel, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+				}
+				Icon(
+					Icons.Filled.KeyboardArrowDown,
+					contentDescription = null,
+					tint = MaterialTheme.colorScheme.onSurfaceVariant
+				)
+			}
 		}
 		DropdownMenu(
 			expanded = expanded,
 			onDismissRequest = { expanded = false },
-			// Generator item 1: the same plain surface the info dialog uses. Material's default menu is a
-			// tonally elevated container, which lands as a grey-lavender panel next to a white popup on the
-			// very same screen.
-			shape = raisedShape(),
+			shape = RoundedCornerShape(shapes.fieldCorner),
+			containerColor = dialogContainerColor(),
 			border = popupBorder(),
 			modifier = Modifier.width(with(density) { widthPx.toDp() })
 		) {
 			options.forEach { option ->
 				val text = optionLabel(option)
+				val isSelected = text == selectedLabel
 				DropdownMenuItem(
-					text = { Text(text) },
+					text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
+					trailingIcon = if (isSelected) {
+						{ Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+					} else null,
 					onClick = {
 						onSelect(option)
 						expanded = false
@@ -357,27 +317,90 @@ fun <T> DropdownTrigger(
 	}
 }
 
+/**
+ * Every option of a short choice side by side in one pill track, the chosen one filled.
+ *
+ * The replacement for a dropdown wherever the options are few and short (light and dark, the board size,
+ * a match mode): a dropdown hides the alternatives behind a tap, this shows them.
+ */
+@Composable
+fun <T> SegmentedPicker(
+	options: List<T>,
+	selected: T,
+	optionLabel: @Composable (T) -> String,
+	onSelect: (T) -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true
+) {
+	val shapes = LocalAppShapes.current
+	val track = modifier
+		.fillMaxWidth()
+		.clip(RoundedCornerShape(shapes.controlCorner))
+		.background(MaterialTheme.colorScheme.surfaceContainerHighest)
+		.padding(4.dp)
+	val segments: @Composable (Modifier) -> Unit = { segment ->
+		options.forEach { option ->
+			val isSelected = option == selected
+			val corner = (shapes.controlCorner - 4.dp).coerceAtLeast(0.dp)
+			Box(
+				modifier = segment
+					.heightIn(min = 40.dp)
+					.clip(RoundedCornerShape(corner))
+					.background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+					.semantics {
+						this.selected = isSelected
+						this.role = Role.Tab
+					}
+					.clickable(enabled = enabled) { onSelect(option) }
+					.padding(horizontal = 4.dp, vertical = 8.dp),
+				contentAlignment = Alignment.Center
+			) {
+				Text(
+					text = optionLabel(option),
+					style = MaterialTheme.typography.labelLarge,
+					color = when {
+						!enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+						isSelected -> MaterialTheme.colorScheme.onPrimary
+						else -> MaterialTheme.colorScheme.onSurfaceVariant
+					},
+					textAlign = TextAlign.Center,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis
+				)
+			}
+		}
+	}
+	// Side by side a segment is a third of the row, which a very large font does not fit into.
+	if (isLargeFont()) {
+		Column(modifier = track, verticalArrangement = Arrangement.spacedBy(4.dp)) { segments(Modifier.fillMaxWidth()) }
+	} else {
+		Row(modifier = track, horizontalArrangement = Arrangement.spacedBy(4.dp)) { segments(Modifier.weight(1f)) }
+	}
+}
+
+/** Whether the system font is enlarged far enough that side-by-side text has to stack instead. */
+@Composable
+@ReadOnlyComposable
+internal fun isLargeFont(): Boolean = LocalDensity.current.fontScale >= 1.5f
+
 @Composable
 private fun ButtonLabel(text: String, icon: ImageVector?, iconPainter: Painter?, iconIsArtwork: Boolean) {
 	Row(verticalAlignment = Alignment.CenterVertically) {
 		when {
-			icon != null -> Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 0.dp))
-			// Artwork draws through Image, not Icon: Icon paints the drawable as a single-color mask, which
-			// throws away every color in a full-color source and leaves a silhouette.
+			icon != null -> Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+			// Full-colour artwork goes through Image: Icon would paint it as a one-colour silhouette.
 			iconPainter != null && iconIsArtwork ->
 				Image(painter = iconPainter, contentDescription = null, modifier = Modifier.size(20.dp))
 			iconPainter != null -> Icon(iconPainter, contentDescription = null, modifier = Modifier.size(18.dp))
 		}
 		if (icon != null || iconPainter != null) {
-			Box(modifier = Modifier.size(8.dp))
+			Spacer(modifier = Modifier.width(8.dp))
 		}
-		Text(text, style = MaterialTheme.typography.labelLarge)
+		Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
 	}
 }
 
-/**
- * A container's outline: a card, a panel, a dialog. Quieter than a control's, since it is not pressable.
- */
+/** A container's outline. Invisible on the generated themes, whose containers stand on tone alone. */
 @Composable
 @ReadOnlyComposable
 fun containerBorder(): BorderStroke {
@@ -385,7 +408,12 @@ fun containerBorder(): BorderStroke {
 	return BorderStroke(shapes.borderWidth, MaterialTheme.colorScheme.outline.copy(alpha = shapes.containerBorderAlpha))
 }
 
-/** A popup's outline, between the two: a menu has an edge to find, but is not a thing to press. */
+/** [containerBorder], or nothing at all on a theme whose cards stand on tone alone. */
+@Composable
+@ReadOnlyComposable
+fun cardBorder(): BorderStroke? = if (LocalAppShapes.current.containerBorderAlpha > 0f) containerBorder() else null
+
+/** A popup's outline - see [containerBorder]. */
 @Composable
 @ReadOnlyComposable
 fun popupBorder(): BorderStroke {
@@ -393,7 +421,10 @@ fun popupBorder(): BorderStroke {
 	return BorderStroke(shapes.borderWidth, MaterialTheme.colorScheme.outline.copy(alpha = shapes.popupBorderAlpha))
 }
 
-/** A titled, outlined container - the unit every settings/stats section is built from. */
+/**
+ * A titled group of content: the heading sits *above* the card as a small coloured overline, and the card
+ * itself is one flat container tone with no outline and no shadow.
+ */
 @Composable
 fun SectionCard(
 	title: String?,
@@ -401,50 +432,207 @@ fun SectionCard(
 	content: @Composable () -> Unit
 ) {
 	val shapes = LocalAppShapes.current
-	Surface(
-		modifier = modifier.fillMaxWidth(),
-		shape = RoundedCornerShape(shapes.containerCorner),
-		// `surfaceContainer`, which is the role a card is *defined* as sitting on, rather than `surface`,
-		// which is the page. The two are the same colour under a theme that pins its ramp - Classic's light
-		// mode is white either way - and they are one deliberate tone apart under a theme that does not,
-		// which is the whole point of a card having a role of its own.
-		color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = shapes.containerAlpha),
-		// Explicit, because Material3 derives contentColor via contentColorFor(color) and an
-		// alpha-modified surface matches no scheme role - it resolves to Unspecified and the text lands
-		// black, which is invisible in dark mode.
-		contentColor = MaterialTheme.colorScheme.onSurface,
-		border = containerBorder()
-	) {
-		Column(modifier = Modifier.padding(16.dp)) {
-			if (title != null) {
-				Text(
-					text = title,
-					style = MaterialTheme.typography.titleMedium,
-					fontWeight = FontWeight.SemiBold,
-					modifier = Modifier.padding(bottom = 12.dp)
-				)
+	Column(modifier = modifier.fillMaxWidth()) {
+		if (title != null) {
+			SectionHeader(title)
+		}
+		Surface(
+			modifier = Modifier.fillMaxWidth(),
+			shape = RoundedCornerShape(shapes.containerCorner),
+			color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = shapes.containerAlpha),
+			contentColor = MaterialTheme.colorScheme.onSurface,
+			border = cardBorder()
+		) {
+			Column(modifier = Modifier.padding(16.dp)) {
+				content()
 			}
-			content()
+		}
+	}
+}
+
+/** The small coloured heading above a group - a [SectionCard]'s, a [SettingsGroup]'s, a home section's. */
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) {
+	Row(
+		modifier = modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
+		verticalAlignment = Alignment.CenterVertically
+	) {
+		Text(
+			text = title,
+			style = MaterialTheme.typography.titleSmall,
+			color = MaterialTheme.colorScheme.primary,
+			modifier = Modifier.weight(1f)
+		)
+		trailing?.invoke(this)
+	}
+}
+
+/**
+ * A group of list rows in one card - the settings screens' building block.
+ *
+ * The rows inside are [SettingsRow]s; they carry their own padding, so the card adds none and a row's
+ * press ripple runs edge to edge.
+ */
+@Composable
+fun SettingsGroup(
+	title: String?,
+	modifier: Modifier = Modifier,
+	content: @Composable ColumnScope.() -> Unit
+) {
+	val shapes = LocalAppShapes.current
+	Column(modifier = modifier.fillMaxWidth()) {
+		if (title != null) SectionHeader(title)
+		Surface(
+			modifier = Modifier.fillMaxWidth(),
+			shape = RoundedCornerShape(shapes.containerCorner),
+			color = MaterialTheme.colorScheme.surfaceContainerLow,
+			contentColor = MaterialTheme.colorScheme.onSurface,
+			border = cardBorder()
+		) {
+			Column(modifier = Modifier.padding(vertical = 4.dp), content = content)
 		}
 	}
 }
 
 /**
- * A connection that is not answering, said in place rather than in a popup.
+ * One row of a [SettingsGroup]: an optional leading glyph in a tinted circle, a title, an optional
+ * supporting line, and whatever sits at the end - a switch, a value, a chevron.
  *
- * Settings item 1's principle, applied wherever it comes up: losing a connection is the ordinary case on a
- * phone, and a modal for it interrupts whatever the player was doing and has to be dismissed before
- * anything else can be touched - while the screen underneath usually still works perfectly well with what
- * it already has.
- *
- * The *server* being unreachable is reported once, globally, by the warning next to the players button in
- * the top bar (`MainActivity`), driven by the presence heartbeat - the only thing that talks to the server
- * continuously and so the only thing that can answer without asking a question of its own. This composable
- * is for the narrower cases a screen knows about and the heartbeat does not, such as a co-op match socket
- * dropping while the match itself is still running.
- *
- * `Image`, never `Icon`: the warning is full-colour artwork and `Icon` would flatten it to a silhouette
- * (see the drawable-*dpi rasters).
+ * @param onClick makes the whole row the touch target. A row with a switch passes the switch's own toggle,
+ *   so tapping the label flips it too
+ * @param stackWhenLarge moves [trailing] under the title at a very large font, for a worded value that would
+ *   otherwise leave the title a column one syllable wide
+ */
+@Composable
+fun SettingsRow(
+	title: String,
+	modifier: Modifier = Modifier,
+	subtitle: String? = null,
+	icon: ImageVector? = null,
+	iconPainter: Painter? = null,
+	onClick: (() -> Unit)? = null,
+	enabled: Boolean = true,
+	stackWhenLarge: Boolean = false,
+	trailing: (@Composable () -> Unit)? = null
+) {
+	val stacked = stackWhenLarge && isLargeFont()
+	val alpha = if (enabled) 1f else 0.38f
+	Row(
+		modifier = modifier
+			.fillMaxWidth()
+			.then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+			.heightIn(min = 56.dp)
+			.padding(horizontal = 16.dp, vertical = 10.dp),
+		verticalAlignment = Alignment.CenterVertically
+	) {
+		if (icon != null || iconPainter != null) {
+			IconBadge(icon = icon, iconPainter = iconPainter, modifier = Modifier.padding(end = 14.dp))
+		}
+		Column(modifier = Modifier.weight(1f)) {
+			Text(
+				title,
+				style = MaterialTheme.typography.bodyLarge,
+				color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+			)
+			if (subtitle != null) {
+				Text(
+					subtitle,
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+					modifier = Modifier.padding(top = 4.dp)
+				)
+			}
+			if (stacked && trailing != null) {
+				Box(modifier = Modifier.padding(top = 4.dp)) { trailing() }
+			}
+		}
+		if (trailing != null && !stacked) {
+			Box(modifier = Modifier.padding(start = 12.dp)) { trailing() }
+		}
+	}
+}
+
+/** The chevron at the end of a [SettingsRow] that leads to another screen. */
+@Composable
+fun RowChevron() {
+	Icon(
+		Icons.Filled.KeyboardArrowRight,
+		contentDescription = null,
+		tint = MaterialTheme.colorScheme.onSurfaceVariant
+	)
+}
+
+/** A row's value at its end, in the supporting colour - "Follow system", "Tier 5". */
+@Composable
+fun RowValue(text: String) {
+	Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+}
+
+/** A glyph in a tinted circle: the leading mark of a settings row, a home tile, a list entry. */
+@Composable
+fun IconBadge(
+	modifier: Modifier = Modifier,
+	icon: ImageVector? = null,
+	iconPainter: Painter? = null,
+	container: Color = MaterialTheme.colorScheme.secondaryContainer,
+	content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+	size: Dp = 36.dp
+) {
+	Box(
+		modifier = modifier.size(size).clip(CircleShape).background(container),
+		contentAlignment = Alignment.Center
+	) {
+		CompositionLocalProvider(LocalContentColor provides content) {
+			when {
+				icon != null -> Icon(icon, contentDescription = null, modifier = Modifier.size(size * 0.55f))
+				iconPainter != null -> Icon(iconPainter, contentDescription = null, modifier = Modifier.size(size * 0.55f))
+			}
+		}
+	}
+}
+
+/**
+ * A square-ish pressable tile with a glyph, a title and a line of detail - the home screen's grid.
+ */
+@Composable
+fun ActionTile(
+	title: String,
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	subtitle: String? = null,
+	icon: ImageVector? = null,
+	iconPainter: Painter? = null,
+	container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+	badgeContainer: Color = MaterialTheme.colorScheme.secondaryContainer,
+	badgeContent: Color = MaterialTheme.colorScheme.onSecondaryContainer
+) {
+	val shapes = LocalAppShapes.current
+	Surface(
+		onClick = onClick,
+		shape = RoundedCornerShape(shapes.containerCorner),
+		color = container,
+		contentColor = MaterialTheme.colorScheme.onSurface,
+		border = cardBorder(),
+		modifier = modifier.appFocusRing(shapes.containerCorner)
+	) {
+		Column(modifier = Modifier.padding(16.dp).heightIn(min = 96.dp)) {
+			IconBadge(icon = icon, iconPainter = iconPainter, container = badgeContainer, content = badgeContent, size = 40.dp)
+			Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
+			if (subtitle != null) {
+				Text(
+					subtitle,
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					modifier = Modifier.padding(top = 2.dp)
+				)
+			}
+		}
+	}
+}
+
+/**
+ * The note that the server is not answering, in the one shape every screen that shows it uses: the
+ * warning artwork and a line of supporting text.
  */
 @Composable
 fun ServerUnreachableNotice(text: String, modifier: Modifier = Modifier) {
@@ -466,10 +654,7 @@ fun ServerUnreachableNotice(text: String, modifier: Modifier = Modifier) {
 	}
 }
 
-/**
- * A labelled horizontal progress bar. Drawn by hand rather than with `LinearProgressIndicator` so the
- * fill can carry the accent gradient and the track can stay a hairline-outlined pill.
- */
+/** A label, its value, and a bar showing how far along it is. */
 @Composable
 fun ProgressRow(
 	label: String,
@@ -479,49 +664,33 @@ fun ProgressRow(
 ) {
 	Column(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp)) {
 		Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-			Text(label, style = MaterialTheme.typography.bodyMedium)
-			Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+			Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+			Text(value, style = MaterialTheme.typography.labelLarge)
 		}
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(top = 6.dp)
+				.padding(top = 8.dp)
 				.height(PROGRESS_BAR_HEIGHT)
-				// Fully rounded, not the theme's small corner: a track this thin with a 4dp radius is a
-				// rectangle with the corners nicked off, and the fill inside it ends in a straight edge.
 				.clip(CircleShape)
-				.background(MaterialTheme.colorScheme.surfaceVariant)
+				.background(MaterialTheme.colorScheme.surfaceContainerHighest)
 		) {
 			Box(
 				modifier = Modifier
 					.fillMaxWidth(fraction.coerceIn(0f, 1f))
 					.fillMaxSize()
-					.background(accentBrush())
+					.clip(CircleShape)
+					.background(MaterialTheme.colorScheme.primary)
 			)
 		}
 	}
 }
 
-/**
- * The per-option help the generator screen needs (UI item 6): a small `i` that explains what the option
- * does *and* what the currently selected value means.
- *
- * New-puzzle item 3: plain white, not the tinted elevated surface Material gives a dialog by default. The
- * content is background detail, so it should recede rather than announce itself.
- */
-/**
- * The one surface every popup shares - the info dialog, the share dialog (share item 2) and the generator's
- * dropdown menu (generator item 1). Two popups on the same screen must not be two different shades.
- *
- * Account item 1: this reads `surfaceContainerHigh` rather than `surface` now, and the theme pins that role
- * (with the other four container tones) to the app's own surface colour. Naming the role Material actually
- * defaults dialogs and menus to is what makes the popups that *do not* call this - twenty-one bare
- * `AlertDialog`s across the app, the link-code one among them - come out the same colour as the three that
- * do, instead of the lavender-grey of Material's unstyled baseline palette.
- */
+/** What every popup is drawn on: one tone for dialogs, menus and the match request alike. */
 @Composable
 fun dialogContainerColor(): Color = MaterialTheme.colorScheme.surfaceContainerLow
 
+/** An OK-only explanation popup. */
 @Composable
 fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
 	AppDialog(
@@ -535,3 +704,52 @@ fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
 @Composable
 private fun stringResourceOk(): String =
 	androidx.compose.ui.res.stringResource(net.luis.sudoku.R.string.action_ok)
+
+/**
+ * Every option of a choice as a wrapping row of pills, the chosen one filled - the generator's and the match
+ * setup's size, variant and difficulty pickers. For a longer list than [SegmentedPicker] holds, and still
+ * shows every option at once where a dropdown would hide them.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun <T> ChoiceChips(
+	options: List<T>,
+	selected: T,
+	optionLabel: @Composable (T) -> String,
+	onSelect: (T) -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true
+) {
+	val shapes = LocalAppShapes.current
+	androidx.compose.foundation.layout.FlowRow(
+		modifier = modifier.fillMaxWidth(),
+		horizontalArrangement = Arrangement.spacedBy(8.dp)
+	) {
+		// No vertical spacing of its own: each 40dp pill already sits in a 48dp touch target, which is the gap.
+		options.forEach { option ->
+			val isSelected = option == selected
+			Surface(
+				onClick = { onSelect(option) },
+				enabled = enabled,
+				shape = RoundedCornerShape(shapes.chipCorner),
+				color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+				contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier
+					.heightIn(min = 40.dp)
+					.semantics { this.selected = isSelected }
+					.appFocusRing(shapes.chipCorner)
+			) {
+				Row(
+					modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+					verticalAlignment = Alignment.CenterVertically
+				) {
+					if (isSelected) {
+						Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp).padding(end = 2.dp))
+						Spacer(modifier = Modifier.width(4.dp))
+					}
+					Text(optionLabel(option), style = MaterialTheme.typography.labelLarge)
+				}
+			}
+		}
+	}
+}

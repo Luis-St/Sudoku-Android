@@ -29,7 +29,6 @@ import net.luis.sudoku.ui.common.SectionCard
 import net.luis.sudoku.ui.common.difficultyLabel
 import net.luis.sudoku.ui.common.sizeLabel
 import net.luis.sudoku.ui.common.variantLabel
-import net.luis.sudoku.ui.theme.ActionAccent
 import net.luis.sudoku.ui.theme.LocalAppShapes
 
 /**
@@ -129,13 +128,14 @@ private fun IndeterminateAccentBar(modifier: Modifier = Modifier) {
 			.fillMaxWidth()
 			.height(8.dp)
 			.clip(RoundedCornerShape(LocalAppShapes.current.smallCorner))
-			.background(MaterialTheme.colorScheme.surfaceVariant)
+			.background(MaterialTheme.colorScheme.surfaceContainerHighest)
 	) {
 		Box(
 			modifier = Modifier
 				.fillMaxWidth(sweep)
 				.fillMaxSize()
-				.background(ActionAccent.SLOT_1.gradient().brush())
+				.clip(RoundedCornerShape(LocalAppShapes.current.smallCorner))
+				.background(MaterialTheme.colorScheme.primary)
 		)
 	}
 }

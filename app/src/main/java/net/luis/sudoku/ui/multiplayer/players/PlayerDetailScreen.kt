@@ -1,5 +1,7 @@
 package net.luis.sudoku.ui.multiplayer.players
 
+import androidx.compose.foundation.layout.PaddingValues
+import net.luis.sudoku.ui.common.AppPanel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +73,12 @@ fun PlayerDetailScreen(
 			.verticalScroll(rememberScrollState())
 			.padding(horizontal = 16.dp, vertical = 8.dp)
 	) {
-		SectionCard(title = null) {
+		AppPanel(
+			modifier = Modifier.fillMaxWidth(),
+			color = MaterialTheme.colorScheme.surfaceContainerHigh,
+			outlined = false,
+			contentPadding = PaddingValues(20.dp)
+		) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				PlayerAvatar(name = name, seed = viewModel.playerId, size = 56.dp)
 

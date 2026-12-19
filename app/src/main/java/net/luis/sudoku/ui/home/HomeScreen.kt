@@ -1,25 +1,37 @@
 package net.luis.sudoku.ui.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,21 +39,29 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import net.luis.sudoku.R
 import net.luis.sudoku.data.local.ServerConfig
+import net.luis.sudoku.ui.common.ActionTile
+import net.luis.sudoku.ui.common.AppDialog
 import net.luis.sudoku.ui.common.AppPanel
 import net.luis.sudoku.ui.common.AppTextButton
-import net.luis.sudoku.ui.common.AppDialog
 import net.luis.sudoku.ui.common.GradientButton
-import net.luis.sudoku.ui.common.SectionCard
+import net.luis.sudoku.ui.common.IconBadge
+import net.luis.sudoku.ui.common.OutlinedActionButton
+import net.luis.sudoku.ui.common.RowChevron
+import net.luis.sudoku.ui.common.SectionHeader
 import net.luis.sudoku.ui.common.StreakRestoreDialog
+import net.luis.sudoku.ui.common.cardBorder
 import net.luis.sudoku.ui.common.friendlyErrorMessage
-import net.luis.sudoku.ui.theme.ActionAccent
+import net.luis.sudoku.ui.theme.LocalAppShapes
 
 /**
- * The app's landing screen (UI item 5). Before this existed the app opened straight into a board, which
- * left the daily, the generator, share codes and the shop with no entry point at all.
+ * The home tab: a dashboard rather than a list of buttons.
  *
- * The daily card doubles as the streak-restore home (UI item 11): the restore is a daily-streak concern,
- * so it belongs next to the streak it repairs rather than buried in the running game.
+ * Top to bottom it answers the three questions a player opens the app with: is there a daily to do (the
+ * daily card, which holds the screen's one filled button), was I in the middle of something (continue), and
+ * what else is there (the tile grid). Statistics, the players and settings are tabs of their own.
+ *
+ * The daily card is still the streak-restore home (UI item 11): the restore is a daily-streak concern, so it
+ * belongs next to the streak it repairs.
  */
 @Composable
 fun HomeScreen(
@@ -50,7 +70,6 @@ fun HomeScreen(
 	onOpenGenerator: () -> Unit,
 	onOpenEnterCode: () -> Unit,
 	onOpenShop: () -> Unit,
-	onOpenStats: () -> Unit,
 	onOpenMultiplayer: () -> Unit,
 	onOpenLearn: () -> Unit,
 	onContinue: () -> Unit,
@@ -61,90 +80,76 @@ fun HomeScreen(
 		modifier = modifier
 			.fillMaxSize()
 			.verticalScroll(rememberScrollState())
-			.padding(horizontal = 16.dp, vertical = 8.dp)
+			.padding(horizontal = 16.dp, vertical = 8.dp),
+		verticalArrangement = Arrangement.spacedBy(12.dp)
 	) {
-		CurrencyRow(viewModel.currencyBalance)
-
 		DailyCard(
 			streak = viewModel.streak,
+			balance = viewModel.currencyBalance,
 			solvedToday = viewModel.dailySolvedToday,
 			restoreAvailable = viewModel.restoreAvailable,
 			restorableMissedDays = viewModel.restorableMissedDays,
 			restoreDaysLeft = viewModel.restoreDaysLeft,
 			onPlay = onOpenDaily,
-			onRestore = viewModel::openStreakRestore,
-			modifier = Modifier.padding(top = 12.dp)
+			onRestore = viewModel::openStreakRestore
 		)
 
-		// Home item 1: every entry point carries its own gradient, on a different base colour, so the list
-		// reads as a set of distinct destinations rather than a stack of identical outlined rows. The accents
-		// are assigned by position and mean nothing beyond "not the one above" - see ActionAccent.
-		SectionCard(title = stringResource(R.string.home_section_play), modifier = Modifier.padding(top = 12.dp)) {
-			Column {
-				GradientButton(
-					text = stringResource(R.string.home_continue),
-					onClick = onContinue,
-					icon = Icons.Filled.PlayArrow,
-					accent = ActionAccent.SLOT_4,
-					modifier = Modifier.fillMaxWidth()
-				)
-				GradientButton(
-					text = stringResource(R.string.home_generator),
-					onClick = onOpenGenerator,
-					iconPainter = painterResource(R.drawable.ic_generator),
-					accent = ActionAccent.SLOT_2,
-					modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-				)
-				GradientButton(
-					text = stringResource(R.string.home_enter_code),
-					onClick = onOpenEnterCode,
-					iconPainter = painterResource(R.drawable.ic_import),
-					accent = ActionAccent.SLOT_6,
-					modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-				)
-				// Home item 1: multiplayer is a way to play, so it belongs at the end of the play section rather
-				// than filed under "more" with the shop and the statistics.
-				// feature-spec §9.1: nothing multiplayer-shaped exists until a server is configured.
-				if (serverConfig.isConfigured && serverConfig.isAuthenticated) {
-					GradientButton(
-						text = stringResource(R.string.home_multiplayer),
-						onClick = onOpenMultiplayer,
-						iconPainter = painterResource(R.drawable.ic_multiplayer),
-						accent = ActionAccent.SLOT_1,
-						modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-					)
-				}
-				// Learn item 1: below multiplayer, and deliberately not gated on a server. The whole learn area
-				// runs off bundled puzzles and on-device generation, so gating it would hide a feature that
-				// works perfectly well with no account at all.
-				GradientButton(
-					text = stringResource(R.string.learn_home_button),
-					onClick = onOpenLearn,
-					iconPainter = painterResource(R.drawable.ic_learn),
-					accent = ActionAccent.SLOT_7,
-					modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-				)
-			}
-		}
+		WideRowCard(
+			title = stringResource(R.string.home_continue),
+			subtitle = stringResource(R.string.home_continue_sub),
+			icon = Icons.Filled.PlayArrow,
+			onClick = onContinue,
+			badgeContainer = MaterialTheme.colorScheme.primary,
+			badgeContent = MaterialTheme.colorScheme.onPrimary
+		)
 
-		SectionCard(title = stringResource(R.string.home_section_more), modifier = Modifier.padding(top = 12.dp)) {
-			Column {
-				GradientButton(
-					text = stringResource(R.string.home_stats),
-					onClick = onOpenStats,
-					iconPainter = painterResource(R.drawable.ic_stats),
-					accent = ActionAccent.SLOT_5,
-					modifier = Modifier.fillMaxWidth()
-				)
-				GradientButton(
-					text = stringResource(R.string.home_shop),
-					onClick = onOpenShop,
-					iconPainter = painterResource(R.drawable.ic_shop),
-					accent = ActionAccent.SLOT_3,
-					modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-				)
-			}
+		SectionHeader(stringResource(R.string.home_section_play), modifier = Modifier.padding(top = 8.dp))
+		TilePair { tile ->
+			ActionTile(
+				title = stringResource(R.string.home_tile_generator),
+				subtitle = stringResource(R.string.home_tile_generator_sub),
+				iconPainter = painterResource(R.drawable.ic_generator),
+				onClick = onOpenGenerator,
+				modifier = tile
+			)
+			ActionTile(
+				title = stringResource(R.string.home_tile_code),
+				subtitle = stringResource(R.string.home_tile_code_sub),
+				iconPainter = painterResource(R.drawable.ic_import),
+				onClick = onOpenEnterCode,
+				modifier = tile
+			)
 		}
+		TilePair { tile ->
+			ActionTile(
+				title = stringResource(R.string.home_tile_learn),
+				subtitle = stringResource(R.string.home_tile_learn_sub),
+				iconPainter = painterResource(R.drawable.ic_learn),
+				onClick = onOpenLearn,
+				badgeContainer = MaterialTheme.colorScheme.tertiaryContainer,
+				badgeContent = MaterialTheme.colorScheme.onTertiaryContainer,
+				modifier = tile
+			)
+			ActionTile(
+				title = stringResource(R.string.home_tile_shop),
+				subtitle = stringResource(R.string.home_tile_shop_sub),
+				iconPainter = painterResource(R.drawable.ic_shop),
+				onClick = onOpenShop,
+				badgeContainer = MaterialTheme.colorScheme.tertiaryContainer,
+				badgeContent = MaterialTheme.colorScheme.onTertiaryContainer,
+				modifier = tile
+			)
+		}
+		// Feature-spec 9.1: no multiplayer UI anywhere until a server is configured and signed in.
+		if (serverConfig.isConfigured && serverConfig.isAuthenticated) {
+			WideRowCard(
+				title = stringResource(R.string.home_multiplayer),
+				subtitle = stringResource(R.string.home_multiplayer_sub),
+				iconPainter = painterResource(R.drawable.ic_multiplayer),
+				onClick = onOpenMultiplayer
+			)
+		}
+		Box(modifier = Modifier.padding(bottom = 8.dp))
 	}
 
 	viewModel.restorePreview?.let { preview ->
@@ -174,30 +179,52 @@ fun HomeScreen(
 	}
 }
 
+/** The Rhubarb balance as a small pill: the currency artwork and the number. */
 @Composable
-private fun CurrencyRow(balance: Long) {
+private fun BalancePill(balance: Long, modifier: Modifier = Modifier) {
 	Row(
-		modifier = Modifier.fillMaxWidth(),
-		horizontalArrangement = Arrangement.End,
+		modifier = modifier
+			.clip(CircleShape)
+			.background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f))
+			.padding(horizontal = 10.dp, vertical = 4.dp),
 		verticalAlignment = Alignment.CenterVertically
 	) {
-		// Image, not Icon: full-color artwork, which Icon would tint down to a silhouette.
+		// Image, not Icon: full-colour artwork, which Icon would flatten to a silhouette.
 		Image(
 			painter = painterResource(R.drawable.ic_currency),
-			contentDescription = null,
-			modifier = Modifier.size(20.dp)
+			contentDescription = stringResource(R.string.currency_amount, balance),
+			modifier = Modifier.size(18.dp)
 		)
 		Text(
 			text = stringResource(R.string.currency_amount_short, balance),
-			style = MaterialTheme.typography.titleMedium,
+			style = MaterialTheme.typography.labelLarge,
+			color = MaterialTheme.colorScheme.onSurface,
 			modifier = Modifier.padding(start = 6.dp)
 		)
 	}
 }
 
+/** Under this much width per unit of font scale, a tile is too narrow for its own title. */
+private const val TILE_PAIR_MIN_WIDTH_DP = 290
+
+/** Two home tiles side by side at one height, or under each other where half the screen is too narrow. */
+@Composable
+private fun TilePair(content: @Composable (Modifier) -> Unit) {
+	if (LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < TILE_PAIR_MIN_WIDTH_DP) {
+		Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content(Modifier.fillMaxWidth()) }
+	} else {
+		Row(
+			modifier = Modifier.height(IntrinsicSize.Min),
+			horizontalArrangement = Arrangement.spacedBy(12.dp)
+		) { content(Modifier.weight(1f).fillMaxHeight()) }
+	}
+}
+
+/** The daily: the one card on home in the accent's container tone, with the streak as a large number. */
 @Composable
 private fun DailyCard(
 	streak: Int,
+	balance: Long,
 	solvedToday: Boolean,
 	restoreAvailable: Boolean,
 	restorableMissedDays: Int,
@@ -208,57 +235,47 @@ private fun DailyCard(
 ) {
 	AppPanel(
 		modifier = modifier.fillMaxWidth(),
-		color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+		color = MaterialTheme.colorScheme.primaryContainer,
+		contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+		outlined = false
 	) {
-		Column(modifier = Modifier.padding(18.dp)) {
+		Column(modifier = Modifier.padding(20.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
-				Icon(
-					painter = painterResource(R.drawable.ic_daily),
-					contentDescription = null,
-					tint = MaterialTheme.colorScheme.primary,
-					modifier = Modifier.size(26.dp)
-				)
+				Icon(painter = painterResource(R.drawable.ic_daily), contentDescription = null, modifier = Modifier.size(20.dp))
 				Text(
 					text = stringResource(R.string.home_daily_title),
-					style = MaterialTheme.typography.titleLarge,
-					fontWeight = FontWeight.SemiBold,
-					modifier = Modifier.padding(start = 10.dp)
+					style = MaterialTheme.typography.titleMedium,
+					modifier = Modifier.padding(start = 8.dp).weight(1f)
 				)
+				BalancePill(balance)
 			}
 
-			Text(
-				text = stringResource(R.string.daily_streak, streak),
-				style = MaterialTheme.typography.bodyLarge,
-				modifier = Modifier.padding(top = 8.dp)
-			)
-			if (solvedToday) {
-				Text(
-					text = stringResource(R.string.home_daily_solved_today),
-					style = MaterialTheme.typography.bodyMedium,
-					color = MaterialTheme.colorScheme.secondary,
-					modifier = Modifier.padding(top = 2.dp)
-				)
+			Row(modifier = Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+				Text(text = streak.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.SemiBold)
+				Column(modifier = Modifier.padding(start = 14.dp)) {
+					Text(text = stringResource(R.string.home_streak_label), style = MaterialTheme.typography.labelLarge)
+					Text(
+						text = stringResource(if (solvedToday) R.string.home_daily_solved_today else R.string.home_daily_open),
+						style = MaterialTheme.typography.bodyMedium,
+						color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+					)
+				}
 			}
 
-			Box(modifier = Modifier.padding(top = 14.dp)) {
+			Box(modifier = Modifier.padding(top = 16.dp)) {
 				GradientButton(
 					text = stringResource(if (solvedToday) R.string.home_daily_review else R.string.home_daily_play),
 					onClick = onPlay,
-					iconPainter = painterResource(R.drawable.ic_daily)
+					icon = if (solvedToday) null else Icons.Filled.PlayArrow
 				)
 			}
 
 			if (restoreAvailable) {
-				// Issue 2.2.0/6. The restore used to be a bare button that said nothing: a player whose streak
-				// had broken was never told it had, what it would cost to undo, or that the offer runs out -
-				// they found out by opening the dialog, if they ever did. The break and its remaining days are
-				// stated here, on the card they are already looking at.
 				if (restorableMissedDays > 0) {
 					Text(
 						text = stringResource(R.string.daily_streak_break_notice, restorableMissedDays),
 						style = MaterialTheme.typography.bodyMedium,
-						color = MaterialTheme.colorScheme.tertiary,
-						modifier = Modifier.padding(top = 8.dp)
+						modifier = Modifier.padding(top = 12.dp)
 					)
 					restoreDaysLeft?.let { daysLeft ->
 						Text(
@@ -268,17 +285,53 @@ private fun DailyCard(
 								stringResource(R.string.daily_streak_break_window, daysLeft)
 							},
 							style = MaterialTheme.typography.bodyMedium,
-							color = MaterialTheme.colorScheme.tertiary,
+							color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
 							modifier = Modifier.padding(top = 2.dp)
 						)
 					}
 				}
-				AppTextButton(
+				OutlinedActionButton(
 					text = stringResource(R.string.daily_streak_restore_button),
 					onClick = onRestore,
-					modifier = Modifier.padding(top = 4.dp)
+					modifier = Modifier.padding(top = 8.dp)
 				)
 			}
+		}
+	}
+}
+
+/** A full-width pressable row card: a badge, a title, a line of detail and a chevron. */
+@Composable
+private fun WideRowCard(
+	title: String,
+	subtitle: String,
+	onClick: () -> Unit,
+	icon: ImageVector? = null,
+	iconPainter: Painter? = null,
+	badgeContainer: Color = MaterialTheme.colorScheme.secondaryContainer,
+	badgeContent: Color = MaterialTheme.colorScheme.onSecondaryContainer
+) {
+	val shapes = LocalAppShapes.current
+	Surface(
+		onClick = onClick,
+		shape = RoundedCornerShape(shapes.containerCorner),
+		color = MaterialTheme.colorScheme.surfaceContainerLow,
+		contentColor = MaterialTheme.colorScheme.onSurface,
+		border = cardBorder(),
+		modifier = Modifier.fillMaxWidth()
+	) {
+		Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+			IconBadge(icon = icon, iconPainter = iconPainter, container = badgeContainer, content = badgeContent, size = 44.dp)
+			Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
+				Text(title, style = MaterialTheme.typography.titleMedium)
+				Text(
+					subtitle,
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+					modifier = Modifier.padding(top = 2.dp)
+				)
+			}
+			RowChevron()
 		}
 	}
 }

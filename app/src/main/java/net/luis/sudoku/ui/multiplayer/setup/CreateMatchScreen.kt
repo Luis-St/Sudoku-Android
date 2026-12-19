@@ -3,7 +3,6 @@ package net.luis.sudoku.ui.multiplayer.setup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
@@ -31,10 +30,9 @@ import net.luis.sudoku.grid.Variant
 import net.luis.sudoku.domain.DifficultyOptions
 import net.luis.sudoku.ui.common.AppTextField
 import net.luis.sudoku.ui.common.AppTextButton
-import net.luis.sudoku.ui.common.AppFilterChip
 import net.luis.sudoku.ui.common.AppSwitch
 import net.luis.sudoku.ui.common.AppDialog
-import net.luis.sudoku.ui.common.DropdownTrigger
+import net.luis.sudoku.ui.common.ChoiceChips
 import net.luis.sudoku.ui.common.GradientButton
 import net.luis.sudoku.ui.common.difficultyLabel
 import net.luis.sudoku.ui.common.sizeLabel
@@ -104,35 +102,29 @@ fun CreateMatchScreen(
 				// question to disappear. It still draws from a list, so putting race and duel back is one
 				// constant.
 				Text(stringResource(R.string.matchsetup_mode_label), style = MaterialTheme.typography.labelLarge)
-				FlowRow {
-					OFFERED_MODES.forEach { candidate ->
-						AppFilterChip(
-							selected = mode == candidate,
-							onClick = { mode = candidate },
-							label = { Text(stringResource(candidate.labelRes())) },
-							modifier = Modifier.padding(end = 4.dp, top = 4.dp)
-						)
-					}
-				}
+				ChoiceChips(
+					options = OFFERED_MODES,
+					selected = mode,
+					optionLabel = { stringResource(it.labelRes()) },
+					onSelect = { mode = it },
+					modifier = Modifier.padding(top = 4.dp)
+				)
 
 				Text(
 					text = stringResource(R.string.matchsetup_size_label),
 					style = MaterialTheme.typography.labelLarge,
 					modifier = Modifier.padding(top = 12.dp)
 				)
-				FlowRow {
-					GridSize.values().forEach { candidate ->
-						AppFilterChip(
-							selected = size == candidate,
-							onClick = {
-								size = candidate
-								if (!variant.isSupportedAt(candidate)) variant = Variant.CLASSIC
-							},
-							label = { Text(sizeLabel(candidate)) },
-							modifier = Modifier.padding(end = 4.dp, top = 4.dp)
-						)
-					}
-				}
+				ChoiceChips(
+					options = GridSize.values().toList(),
+					selected = size,
+					optionLabel = { sizeLabel(it) },
+					onSelect = {
+						size = it
+						if (!variant.isSupportedAt(it)) variant = Variant.CLASSIC
+					},
+					modifier = Modifier.padding(top = 4.dp)
+				)
 
 				if (supportedVariants.size > 1) {
 					Text(
@@ -140,29 +132,25 @@ fun CreateMatchScreen(
 						style = MaterialTheme.typography.labelLarge,
 						modifier = Modifier.padding(top = 12.dp)
 					)
-					FlowRow {
-						supportedVariants.forEach { candidate ->
-							AppFilterChip(
-								selected = variant == candidate,
-								onClick = { variant = candidate },
-								label = { Text(variantLabel(candidate)) },
-								modifier = Modifier.padding(end = 4.dp, top = 4.dp)
-							)
-						}
-					}
+					ChoiceChips(
+						options = supportedVariants,
+						selected = variant,
+						optionLabel = { variantLabel(it) },
+						onSelect = { variant = it },
+						modifier = Modifier.padding(top = 4.dp)
+					)
 				}
 
-				// A dropdown, not a row of chips, and named tiers rather than bare numbers. Fourteen numbered
-				// chips is not a control anybody reads, and a bare index is a code: the player picks "Tier 7",
-				// the wire carries 7. Same labels the generator's picker uses, from one place.
+				// Named tiers rather than bare numbers: a bare index is a code, the player picks "Tier 7" and the
+				// wire carries 7. Same chips and same labels as the generator's picker.
 				Text(
 					text = stringResource(R.string.label_difficulty),
 					style = MaterialTheme.typography.labelLarge,
 					modifier = Modifier.padding(top = 12.dp)
 				)
-				DropdownTrigger(
-					selectedLabel = difficultyLabel(difficulty),
+				ChoiceChips(
 					options = offeredDifficulties,
+					selected = difficulty,
 					optionLabel = { difficultyLabel(it) },
 					onSelect = { difficulty = it },
 					modifier = Modifier.padding(top = 4.dp)

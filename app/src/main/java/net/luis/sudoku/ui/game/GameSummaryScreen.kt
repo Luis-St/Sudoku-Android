@@ -1,5 +1,6 @@
 package net.luis.sudoku.ui.game
 
+import net.luis.sudoku.ui.stats.StatTile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,9 +26,9 @@ import androidx.compose.ui.unit.dp
 import net.luis.sudoku.R
 import net.luis.sudoku.domain.LockState
 import net.luis.sudoku.ui.board.BoardScreen
+import net.luis.sudoku.ui.common.AppPanel
 import net.luis.sudoku.ui.common.GradientButton
 import net.luis.sudoku.ui.common.OutlinedActionButton
-import net.luis.sudoku.ui.theme.ActionAccent
 import net.luis.sudoku.ui.theme.BoardPalette
 import net.luis.sudoku.ui.theme.LocalAppShapes
 
@@ -60,23 +61,39 @@ fun GameSummaryScreen(
 			.padding(horizontal = 16.dp, vertical = 8.dp),
 		horizontalAlignment = Alignment.CenterHorizontally
 	) {
-		Text(
-			text = formatElapsed(summary.elapsedMillis),
-			style = MaterialTheme.typography.displaySmall,
-			fontWeight = FontWeight.SemiBold
-		)
-		Text(
-			text = stringResource(
-				if (summary.outcome == GameOutcome.WON) R.string.outcome_solved else R.string.outcome_out_of_lives
-			),
-			style = MaterialTheme.typography.titleMedium,
-			color = if (summary.outcome == GameOutcome.WON) {
-				MaterialTheme.colorScheme.secondary
-			} else {
-				MaterialTheme.colorScheme.error
-			},
-			modifier = Modifier.padding(top = 4.dp)
-		)
+		val won = summary.outcome == GameOutcome.WON
+		AppPanel(
+			modifier = Modifier.fillMaxWidth(),
+			color = if (won) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+			contentColor = if (won) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+			outlined = false
+		) {
+			Column(
+				modifier = Modifier.fillMaxWidth().padding(20.dp),
+				horizontalAlignment = Alignment.CenterHorizontally
+			) {
+				Text(
+					text = stringResource(if (won) R.string.outcome_solved else R.string.outcome_out_of_lives),
+					style = MaterialTheme.typography.titleLarge
+				)
+				Text(
+					text = formatElapsed(summary.elapsedMillis),
+					style = MaterialTheme.typography.displayMedium,
+					fontWeight = FontWeight.SemiBold,
+					modifier = Modifier.padding(top = 4.dp)
+				)
+				Text(text = stringResource(R.string.summary_time_label), style = MaterialTheme.typography.labelLarge)
+			}
+		}
+
+		Row(
+			modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+			horizontalArrangement = Arrangement.spacedBy(8.dp)
+		) {
+			StatTile(stringResource(R.string.summary_stat_mistakes), summary.mistakeCells.size.toString(), Modifier.weight(1f))
+			StatTile(stringResource(R.string.summary_stat_hints), summary.hintsUsed.toString(), Modifier.weight(1f))
+			StatTile(stringResource(R.string.summary_stat_lives), summary.livesLost.toString(), Modifier.weight(1f))
+		}
 
 		BoardScreen(
 			cells = summary.cells,
@@ -96,19 +113,9 @@ fun GameSummaryScreen(
 
 		Legend(palette, modifier = Modifier.padding(top = 12.dp))
 
-		Row(
-			modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-			horizontalArrangement = Arrangement.SpaceEvenly
-		) {
-			Text(stringResource(R.string.summary_mistakes, summary.mistakeCells.size), style = MaterialTheme.typography.bodyMedium)
-			Text(stringResource(R.string.summary_hints, summary.hintsUsed), style = MaterialTheme.typography.bodyMedium)
-			Text(stringResource(R.string.summary_lives_lost, summary.livesLost), style = MaterialTheme.typography.bodyMedium)
-		}
-
 		GradientButton(
 			text = stringResource(R.string.summary_back_to_home),
 			onClick = onBackToHome,
-			accent = ActionAccent.SLOT_4,
 			modifier = Modifier.fillMaxWidth().padding(top = 20.dp)
 		)
 

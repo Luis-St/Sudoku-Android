@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -132,25 +133,17 @@ private fun NumberButton(
 
 	Surface(
 		modifier = modifier.combinedClickable(onClick = onTap, onLongClick = onLongPress),
-		shape = RoundedCornerShape(shapes.controlCorner),
-		color = if (locked) lockedFill else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-		// Stated explicitly - an alpha-modified surface resolves to no scheme role, so Material3 would
-		// otherwise hand the children a black content color.
+		shape = RoundedCornerShape(minOf(shapes.controlCorner, 16.dp)),
+		// 2.5 redesign: tonal keys rather than outlined ones. A filled key on the container tone reads as a
+		// key at any theme, which is what the dark outline of game item 2 (2.1.0) was standing in for.
+		color = if (locked) lockedFill else MaterialTheme.colorScheme.surfaceContainerHigh,
 		contentColor = if (locked) lockedLabel else labelColor,
-		// Game item 2 (2.1.0): the text ink, not the scheme's soft grey. These buttons sit directly under a
-		// board of ruled lines and digits, and a hairline at 40% of `outline` read as an empty area rather
-		// than as sixteen things to press. The locked one keeps its heavier stroke, so it still stands out
-		// of the row it is in.
-		border = BorderStroke(
-			// The locked key keeps a heavier stroke than the theme's, so it still stands out of the row it is
-			// in - a ratio off the theme's width rather than a fixed 1.5dp, or a theme with a heavy outline
-			// would have sixteen keys that all look locked.
-			width = if (locked) shapes.borderWidth * 1.5f else shapes.borderWidth,
-			color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (locked) 1f else shapes.borderAlpha)
-		)
+		// Only the locked key carries a ring, in its own ink: it is the one key that is in a state.
+		border = if (locked) BorderStroke(2.dp, ink ?: MaterialTheme.colorScheme.primary) else null
 	) {
 		Box(
-			modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+			// Flatter keys on a short phone, which is what keeps the hint button under the pad on screen.
+			modifier = Modifier.fillMaxWidth().padding(vertical = if (LocalConfiguration.current.screenHeightDp < 680) 9.dp else 12.dp),
 			contentAlignment = Alignment.Center
 		) {
 			Text(

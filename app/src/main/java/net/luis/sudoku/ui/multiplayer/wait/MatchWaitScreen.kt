@@ -1,5 +1,8 @@
 package net.luis.sudoku.ui.multiplayer.wait
 
+import net.luis.sudoku.ui.theme.LocalAppShapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +31,7 @@ import net.luis.sudoku.ui.common.AppSpinner
 import net.luis.sudoku.ui.common.AppDivider
 import net.luis.sudoku.ui.common.AppTextButton
 import net.luis.sudoku.ui.common.AppDialog
-import net.luis.sudoku.ui.common.OutlinedActionButton
+import net.luis.sudoku.ui.common.GradientButton
 import net.luis.sudoku.ui.common.SectionCard
 import net.luis.sudoku.ui.common.friendlyErrorMessage
 import net.luis.sudoku.ui.common.shareText
@@ -102,7 +105,7 @@ fun MatchWaitScreen(
 					modifier = Modifier.padding(top = 16.dp)
 				)
 
-				OutlinedActionButton(
+				GradientButton(
 					text = stringResource(R.string.matchwait_share_code),
 					onClick = {
 						shareText(context, context.getString(R.string.matchwait_share_text, inviteToken))
@@ -189,10 +192,19 @@ fun MatchWaitScreen(
  */
 @Composable
 private fun CodeRow(label: String, code: String, modifier: Modifier = Modifier) {
-	Column(modifier = modifier.fillMaxWidth()) {
-		Text(label, style = MaterialTheme.typography.labelLarge)
-		SelectionContainer {
-			Text(code, style = MaterialTheme.typography.bodyMedium)
+	// The code is what this screen is for: it gets read out across a table or copied off the screen, so it is
+	// the largest thing on it.
+	Surface(
+		modifier = modifier.fillMaxWidth(),
+		shape = RoundedCornerShape(LocalAppShapes.current.fieldCorner),
+		color = MaterialTheme.colorScheme.primaryContainer,
+		contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+	) {
+		Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+			Text(label, style = MaterialTheme.typography.labelLarge)
+			SelectionContainer {
+				Text(code, style = MaterialTheme.typography.headlineMedium)
+			}
 		}
 	}
 }

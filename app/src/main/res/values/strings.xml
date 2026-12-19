@@ -23,20 +23,14 @@
 
 	<!-- Home screen (UI item 5) -->
 	<string name="home_section_play">Play</string>
-	<string name="home_section_more">More</string>
 	<string name="home_daily_title">Daily puzzle</string>
 	<string name="home_daily_play">Play today\'s puzzle</string>
 	<string name="home_daily_review">Review today\'s puzzle</string>
 	<string name="home_daily_solved_today">Solved today.</string>
 	<string name="home_continue">Continue current puzzle</string>
-	<string name="home_generator">Generate a puzzle</string>
-	<string name="home_enter_code">Enter a shared code</string>
-	<string name="home_stats">Statistics</string>
-	<string name="home_shop">Shop</string>
 	<string name="home_multiplayer">Multiplayer</string>
 
 	<!-- Generator screen (UI item 6) -->
-	<string name="generator_section_title">Puzzle settings</string>
 	<string name="generator_start">Generate and play</string>
 	<string name="generator_overwrites_warning">Starting a new puzzle replaces your current saved game.</string>
 	<string name="generator_small_screen_warning">A %1$d×%1$d grid is cramped on a screen this size: cells and notes will be small. You can pinch to zoom the board while you play.</string>
@@ -75,10 +69,8 @@
 	<string name="action_import">Import</string>
 	<string name="tab_normal">Normal</string>
 	<string name="tab_daily">Daily</string>
-	<string name="daily_streak">Streak: %1$d</string>
 	<string name="daily_difficulty_button">Difficulty</string>
 	<string name="daily_remind_me">Remind me daily</string>
-	<string name="settings_reminder_time">At %1$s</string>
 	<string name="settings_end_of_day_reminder">Remind me in the evening if the daily is still open</string>
 	<string name="settings_reminder_time_dialog_title">Reminder time</string>
 	<string name="daily_locked_message">Today\'s daily is solved. Come back tomorrow!</string>
@@ -171,7 +163,6 @@
 	<string name="settings_theme_dark">Dark</string>
 	<string name="settings_theme_style_label">Theme</string>
 	<string name="settings_board_theme_note">A theme brings its own colours, board and shapes. Each one has a light and a dark version, so picking one never changes which of the two you are in.</string>
-	<string name="settings_header_server">Server</string>
 	<string name="settings_recovery_header">Account recovery</string>
 	<string name="settings_recovery_setup_explainer">Verify an email address now so you can recover this account if you ever lose access to all your devices.</string>
 	<string name="settings_recovery_explainer">Enter the email address you verified earlier and we will send a one-time recovery code to it.</string>
@@ -373,9 +364,6 @@
 
 	<!-- End-of-game summary screen (game item 7) -->
 	<string name="summary_back_to_home">Back to home</string>
-	<string name="summary_mistakes">Mistakes: %1$d</string>
-	<string name="summary_hints">Hints: %1$d</string>
-	<string name="summary_lives_lost">Lives lost: %1$d</string>
 	<string name="summary_legend_mistake">Wrong entry</string>
 	<string name="summary_legend_hint">Hint used</string>
 	<string name="settings_device_label">Device name</string>
@@ -408,7 +396,7 @@
 
 	<!-- Pen and pencil inks and the every-occurrence highlight, beta features until 2.3.0. -->
 	<string name="pref_dual_ink">Separate colours for numbers and notes</string>
-	<string name="pref_dual_ink_note">The number you have selected is orange wherever it already is, and its notes are blue. The pen and pencil buttons, the number buttons and the highlights follow whichever of the two you are using.</string>
+	<string name="pref_dual_ink_note">The number you have selected and its notes are each marked in a colour of their own, which depends on the theme. The pen and pencil buttons, the number buttons and the highlights follow whichever of the two you are using.</string>
 	<string name="pref_every_occurrence_peers">Highlight every place a number already is</string>
 	<string name="pref_every_occurrence_peers_note">Selecting a number lights up the row, column and box of every cell that already holds it, so you can see where it can still go. Without this, only the cell you tapped lights up its row, column and box.</string>
 	<!-- Features that are still being tried out, off until the player asks for them. -->
@@ -499,4 +487,27 @@
 	<string name="puzzle_loading_on_device_slow">This is one of the slower ones to build, on this board size at this tier, so it takes noticeably longer than usual. Nothing has gone wrong, please keep the app open. The puzzle is exactly the same either way.</string>
 	<string name="puzzle_loading_puzzle">Coming up: %1$s, %2$s, %3$s</string>
 
+	<string name="tab_home">Home</string>
+	<string name="tab_learn">Learn</string>
+	<string name="tab_stats_short">Stats</string>
+	<string name="tab_settings_short">Settings</string>
+	<string name="home_streak_label">Streak</string>
+	<string name="home_daily_open">Not solved yet today.</string>
+	<string name="home_continue_sub">Pick up where you left off</string>
+	<string name="home_tile_generator">New puzzle</string>
+	<string name="home_tile_generator_sub">Choose size, variant and difficulty</string>
+	<string name="home_tile_code">Shared code</string>
+	<string name="home_tile_code_sub">Play a puzzle someone sent you</string>
+	<string name="home_tile_learn">Techniques</string>
+	<string name="home_tile_learn_sub">Learn them step by step</string>
+	<string name="home_tile_shop">Shop</string>
+	<string name="home_tile_shop_sub">Spend your Rhubarb</string>
+	<string name="home_multiplayer_sub">Solve a puzzle together</string>
+	<string name="settings_reminder_time_row">Reminder time</string>
+	<string name="settings_theme_selected">%1$s, selected</string>
+	<string name="settings_theme_system_short">System</string>
+	<string name="summary_stat_mistakes">Mistakes</string>
+	<string name="summary_stat_hints">Hints</string>
+	<string name="summary_stat_lives">Lives lost</string>
+	<string name="summary_time_label">Time</string>
 </resources>

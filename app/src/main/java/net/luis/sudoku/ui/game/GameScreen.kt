@@ -23,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
@@ -40,7 +42,8 @@ import net.luis.sudoku.ui.common.AppTextButton
 import net.luis.sudoku.ui.common.AppDialog
 import net.luis.sudoku.ui.common.OutlinedActionButton
 import net.luis.sudoku.ui.common.PlayLayout
-import net.luis.sudoku.ui.common.ToggleActionButton
+import net.luis.sudoku.ui.common.InputModeSwitch
+import net.luis.sudoku.ui.common.TimerPill
 import net.luis.sudoku.ui.common.friendlyErrorMessage
 import net.luis.sudoku.ui.common.shareText
 import net.luis.sudoku.ui.learn.stringsOrNull
@@ -259,9 +262,7 @@ fun GameScreen(
 							onClick = viewModel::onHintTap,
 							enabled = viewModel.hintsRemaining > 0 || hintPending,
 							iconPainter = painterResource(R.drawable.ic_hint),
-							iconIsArtwork = true,
-							// Game item 2 (2.1.0): the text ink, not the scheme's soft grey - see `borderColor`.
-							borderColor = MaterialTheme.colorScheme.onSurface
+							iconIsArtwork = true
 						)
 						// The peek's third exit, alongside revealing it and filling the cell: nothing has been spent
 						// yet, so a player who changed their mind can hand it straight back.
@@ -269,9 +270,7 @@ fun GameScreen(
 							OutlinedActionButton(
 								text = stringResource(R.string.action_hint_withdraw),
 								onClick = viewModel::onHintCancel,
-								modifier = Modifier.padding(start = 8.dp),
-								// Its neighbour's outline, or the row would carry two different ones.
-								borderColor = MaterialTheme.colorScheme.onSurface
+								modifier = Modifier.padding(start = 8.dp)
 							)
 						}
 					}
@@ -328,23 +327,29 @@ class GameTopBarActions {
  *   still bundles its reveal and the peer clean-up into one command, and a saved game still carries it, so
  *   this is the two buttons going, not the history.
  *
- * A [Box] rather than a `Row` with `SpaceBetween`, because "centred" has to mean centred on the *screen*:
- * the lives are five hearts wide and the clock is four characters, so spacing three children evenly would
- * park the toggles a little left of centre and move them again as lives are lost.
+ * Laid out by [StatusBarLayout], because "centred" has to mean centred on the *screen*: the lives are five
+ * hearts wide and the clock is four characters, so spacing three children evenly would park the toggles a
+ * little left of centre and move them again as lives are lost. On a narrow phone the hearts become one heart
+ * and a number, since five of them do not fit beside the other two.
  */
 @Composable
 private fun StatusBar(viewModel: GameViewModel) {
-	Box(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-		Row(
-			modifier = Modifier.align(Alignment.CenterStart),
-			verticalAlignment = Alignment.CenterVertically
-		) {
-			repeat(viewModel.livesRemaining) {
+	val compactLives = LocalConfiguration.current.screenWidthDp < COMPACT_LIVES_BELOW_DP
+	StatusBarLayout(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+		Row(verticalAlignment = Alignment.CenterVertically) {
+			repeat(if (compactLives) minOf(viewModel.livesRemaining, 1) else viewModel.livesRemaining) {
 				// Image, not Icon: these are full-color artwork, and Icon would tint them flat (see Components.kt).
 				Image(
 					painter = painterResource(R.drawable.ic_heart),
 					contentDescription = null,
 					modifier = Modifier.size(18.dp).padding(end = 2.dp)
+				)
+			}
+			if (compactLives && viewModel.livesRemaining > 0) {
+				Text(
+					text = viewModel.livesRemaining.toString(),
+					style = MaterialTheme.typography.titleSmall,
+					modifier = Modifier.padding(start = 2.dp)
 				)
 			}
 		}
@@ -354,28 +359,48 @@ private fun StatusBar(viewModel: GameViewModel) {
 		//
 		// Shown on every board, auto-candidate mode included: that mode fills the notes once and then leaves
 		// them to the player, so the choice this pair offers is a real one there too.
-		Row(modifier = Modifier.align(Alignment.Center)) {
-			val ink = LocalInkColors.current
-			ToggleActionButton(
-				text = stringResource(R.string.mode_pen),
-				selected = viewModel.lock.mode == InputMode.PEN,
-				onClick = { viewModel.onModeToggle(InputMode.PEN) },
-				accent = ink.accentOf(InputMode.PEN)
-			)
-			ToggleActionButton(
-				text = stringResource(R.string.mode_pencil),
-				selected = viewModel.lock.mode == InputMode.PENCIL,
-				onClick = { viewModel.onModeToggle(InputMode.PENCIL) },
-				accent = ink.accentOf(InputMode.PENCIL),
-				modifier = Modifier.padding(start = 8.dp)
-			)
-		}
-
-		Text(
-			text = formatElapsed(viewModel.elapsedMillis),
-			style = MaterialTheme.typography.titleMedium,
-			modifier = Modifier.align(Alignment.CenterEnd)
+		val ink = LocalInkColors.current
+		InputModeSwitch(
+			mode = viewModel.lock.mode,
+			penFill = ink.accentOf(InputMode.PEN).gradient().start,
+			pencilFill = ink.accentOf(InputMode.PENCIL).gradient().start,
+			onSelect = viewModel::onModeToggle
 		)
+
+		TimerPill(formatElapsed(viewModel.elapsedMillis))
+	}
+}
+
+/** Below this screen width five hearts, the mode switch and the clock do not fit on one line. */
+private const val COMPACT_LIVES_BELOW_DP = 400
+
+/**
+ * Start, centre and end on one line, never on top of one another.
+ *
+ * The middle child is centred on the whole width while both sides leave it room, between its neighbours when
+ * they do not, and on a line of its own when even that is too tight, which takes a small phone and a very
+ * large font at once. Expects exactly three children.
+ */
+@Composable
+private fun StatusBarLayout(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+	Layout(content = content, modifier = modifier) { measurables, constraints ->
+		val loose = constraints.copy(minWidth = 0, minHeight = 0)
+		val (start, centre, end) = measurables.map { it.measure(loose) }
+		val width = constraints.maxWidth
+		val gap = 8.dp.roundToPx()
+		val twoLines = start.width + centre.width + end.width + 2 * gap > width
+		val first = if (twoLines) maxOf(start.height, end.height) else maxOf(start.height, centre.height, end.height)
+		layout(width, if (twoLines) first + gap + centre.height else first) {
+			start.placeRelative(0, (first - start.height) / 2)
+			end.placeRelative(width - end.width, (first - end.height) / 2)
+			val centred = (width - centre.width) / 2
+			if (twoLines) {
+				centre.placeRelative(centred, first + gap)
+			} else {
+				val rightmost = width - end.width - gap - centre.width
+				centre.placeRelative(centred.coerceIn(start.width + gap, rightmost), (first - centre.height) / 2)
+			}
+		}
 	}
 }
 

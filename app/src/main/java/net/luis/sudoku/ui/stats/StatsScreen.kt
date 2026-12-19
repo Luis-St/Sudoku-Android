@@ -1,5 +1,8 @@
 package net.luis.sudoku.ui.stats
 
+import androidx.compose.ui.text.style.TextAlign
+import net.luis.sudoku.ui.common.SectionHeader
+import net.luis.sudoku.ui.common.AppPanel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import net.luis.sudoku.R
@@ -41,26 +43,27 @@ fun StatsScreen(modifier: Modifier = Modifier, viewModel: StatsViewModel = hiltV
 			.padding(horizontal = 16.dp, vertical = 8.dp)
 	) {
 		viewModel.localStatistics?.let { stats ->
-			SectionCard(title = stringResource(R.string.stats_header)) {
-				Column {
-					Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-						StatTile(stringResource(R.string.stats_tile_played), stats.gamesPlayed.toString())
-						StatTile(stringResource(R.string.stats_tile_won), stats.gamesWon.toString())
-						StatTile(stringResource(R.string.stats_tile_hints), stats.totalHintsUsed.toString())
-						StatTile(stringResource(R.string.stats_tile_lives_lost), stats.totalLivesLost.toString())
-					}
-
+			SectionHeader(stringResource(R.string.stats_header))
+			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+				Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+					StatTile(stringResource(R.string.stats_tile_played), stats.gamesPlayed.toString(), Modifier.weight(1f))
+					StatTile(stringResource(R.string.stats_tile_won), stats.gamesWon.toString(), Modifier.weight(1f))
+				}
+				Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+					StatTile(stringResource(R.string.stats_tile_hints), stats.totalHintsUsed.toString(), Modifier.weight(1f))
+					StatTile(stringResource(R.string.stats_tile_lives_lost), stats.totalLivesLost.toString(), Modifier.weight(1f))
+				}
+				SectionCard(title = null) {
 					ProgressRow(
 						label = stringResource(R.string.stats_win_rate_label),
 						value = "%.0f%%".format(stats.winRate * 100),
-						fraction = stats.winRate.toFloat(),
-						modifier = Modifier.padding(top = 16.dp)
+						fraction = stats.winRate.toFloat()
 					)
 				}
 			}
 		}
 
-		SectionCard(title = stringResource(R.string.learn_stat_mastered), modifier = Modifier.padding(top = 12.dp)) {
+		SectionCard(title = stringResource(R.string.learn_stat_mastered), modifier = Modifier.padding(top = 20.dp)) {
 			ProgressRow(
 				label = stringResource(R.string.learn_stat_mastered),
 				value = stringResource(R.string.learn_mastered_counter, viewModel.techniquesMastered, viewModel.techniqueCount),
@@ -69,7 +72,7 @@ fun StatsScreen(modifier: Modifier = Modifier, viewModel: StatsViewModel = hiltV
 		}
 
 		if (viewModel.serverStatsByTier.isNotEmpty()) {
-			SectionCard(title = stringResource(R.string.stats_by_tier_header), modifier = Modifier.padding(top = 12.dp)) {
+			SectionCard(title = stringResource(R.string.stats_by_tier_header), modifier = Modifier.padding(top = 20.dp)) {
 				TierStatsRows(viewModel.serverStatsByTier)
 			}
 		} else if (!viewModel.serverConnected) {
@@ -85,7 +88,7 @@ fun StatsScreen(modifier: Modifier = Modifier, viewModel: StatsViewModel = hiltV
 		}
 
 		if (viewModel.dailyStatsByTier.isNotEmpty()) {
-			SectionCard(title = stringResource(R.string.stats_daily_header), modifier = Modifier.padding(top = 12.dp)) {
+			SectionCard(title = stringResource(R.string.stats_daily_header), modifier = Modifier.padding(top = 20.dp)) {
 				TierStatsRows(viewModel.dailyStatsByTier)
 			}
 		}
@@ -101,15 +104,18 @@ fun StatsScreen(modifier: Modifier = Modifier, viewModel: StatsViewModel = hiltV
 	}
 }
 
+/** One lifetime number, large, with its name under it. Shared with the finished game's summary. */
 @Composable
-private fun StatTile(label: String, value: String) {
-	Column(horizontalAlignment = Alignment.CenterHorizontally) {
-		Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-		Text(
-			text = label,
-			style = MaterialTheme.typography.labelSmall,
-			color = MaterialTheme.colorScheme.onSurfaceVariant
-		)
+internal fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+	AppPanel(modifier = modifier, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+		Column(modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+			Text(value, style = MaterialTheme.typography.headlineSmall)
+			Text(
+				text = label,
+				style = MaterialTheme.typography.labelMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				textAlign = TextAlign.Center
+			)
+		}
 	}
 }
-

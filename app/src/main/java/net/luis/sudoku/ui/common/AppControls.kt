@@ -16,13 +16,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,18 +115,16 @@ fun AppFilterChip(
 		// Selected is `primaryContainer`, where Material's own default is `secondaryContainer`. A selected
 		// chip is the same statement as a selected anything else in this app, and secondary is the role that
 		// means progress and currency here - a picked difficulty drawn in it read as a status, not a choice.
+		// 2.5 redesign: the same pills as [ChoiceChips] - filled in the accent when chosen, the field tone
+		// when not, and no outline on either. Every option picker in the app now looks like this one.
 		colors = FilterChipDefaults.filterChipColors(
+			containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
 			labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-			selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-			selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-			selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+			selectedContainerColor = MaterialTheme.colorScheme.primary,
+			selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+			selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
 		),
-		border = FilterChipDefaults.filterChipBorder(
-			enabled = enabled,
-			selected = selected,
-			borderWidth = shapes.borderWidth,
-			selectedBorderWidth = shapes.borderWidth
-		)
+		border = null
 	)
 }
 
@@ -157,7 +155,7 @@ fun AppAssistChip(
 /**
  * The app's one text field: the invite code, the display name, the email, the device label, the share code.
  *
- * Material's outlined field is kept underneath rather than rebuilt - it carries the floating label
+ * Material's filled field is kept underneath rather than rebuilt - it carries the floating label
  * animation, the error and supporting-text slots and the IME plumbing, none of which is a design decision.
  * What it does not carry is this app's corner radius or hairline weight, which is why it is wrapped.
  *
@@ -181,7 +179,7 @@ fun AppTextField(
 	trailingIcon: (@Composable () -> Unit)? = null
 ) {
 	val shapes = LocalAppShapes.current
-	OutlinedTextField(
+	TextField(
 		value = value,
 		onValueChange = onValueChange,
 		modifier = modifier,
@@ -199,18 +197,21 @@ fun AppTextField(
 		),
 		shape = RoundedCornerShape(shapes.fieldCorner),
 		// The value is `bodyLarge`, which is what a field's own text is in the scale - and is *not* what an
-		// unstyled field uses. `OutlinedTextField` takes its text style from `LocalTextStyle`, which is
+		// unstyled field uses. `TextField` takes its text style from `LocalTextStyle`, which is
 		// whatever the enclosing screen happened to be writing in, so a field inside a `bodySmall` note used
 		// to render its value at 12sp.
 		textStyle = MaterialTheme.typography.bodyLarge,
 		// The container is a real tone rather than transparent. On a theme with a surface ramp that is what
 		// separates a field from the page it sits on; on one that pins the ramp it comes out exactly as it
 		// did before, which is why this is safe to set for every theme.
-		colors = OutlinedTextFieldDefaults.colors(
-			focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-			unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-			disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-			errorContainerColor = MaterialTheme.colorScheme.surfaceContainer
+		colors = TextFieldDefaults.colors(
+			focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+			unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+			disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+			errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+			// No line under the field until it has focus, so it sits beside the pickers as the same shape.
+			unfocusedIndicatorColor = Color.Transparent,
+			disabledIndicatorColor = Color.Transparent
 		)
 	)
 }

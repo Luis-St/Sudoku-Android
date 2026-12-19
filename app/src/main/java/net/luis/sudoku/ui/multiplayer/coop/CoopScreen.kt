@@ -29,7 +29,7 @@ import net.luis.sudoku.ui.common.LeaveWhenAlreadyOver
 import net.luis.sudoku.ui.common.MatchOverDialog
 import net.luis.sudoku.ui.common.OutlinedActionButton
 import net.luis.sudoku.ui.common.PlayLayout
-import net.luis.sudoku.ui.common.ToggleActionButton
+import net.luis.sudoku.ui.common.InputModeSwitch
 import net.luis.sudoku.ui.game.HintStepRow
 import net.luis.sudoku.ui.game.hintButtonText
 import net.luis.sudoku.ui.input.NumberPad
@@ -119,18 +119,11 @@ fun CoopScreen(
 				// Beta item 1: the same pair of inks the single-player board uses, for the same reason - this
 				// is the same decision, and a shared board is where telling a note from a digit matters most.
 				val ink = LocalInkColors.current
-				ToggleActionButton(
-					text = stringResource(R.string.mode_pen),
-					selected = viewModel.lock.mode == InputMode.PEN,
-					onClick = { viewModel.onModeToggle(InputMode.PEN) },
-					accent = ink.accentOf(InputMode.PEN)
-				)
-				ToggleActionButton(
-					text = stringResource(R.string.mode_pencil),
-					selected = viewModel.lock.mode == InputMode.PENCIL,
-					onClick = { viewModel.onModeToggle(InputMode.PENCIL) },
-					accent = ink.accentOf(InputMode.PENCIL),
-					modifier = Modifier.padding(start = 8.dp)
+				InputModeSwitch(
+					mode = viewModel.lock.mode,
+					penFill = ink.accentOf(InputMode.PEN).gradient().start,
+					pencilFill = ink.accentOf(InputMode.PENCIL).gradient().start,
+					onSelect = viewModel::onModeToggle
 				)
 			}
 
@@ -216,17 +209,13 @@ fun CoopScreen(
 						// this player taking the offer even though somebody else could.
 						enabled = viewModel.hintsRemaining > 0,
 						iconPainter = painterResource(R.drawable.ic_hint),
-						iconIsArtwork = true,
-						// Game item 2 (2.1.0): the text ink, like the single-player board's - same button,
-						// same board, same reason.
-						borderColor = MaterialTheme.colorScheme.onSurface
+						iconIsArtwork = true
 					)
 					if (hintPending) {
 						OutlinedActionButton(
 							text = stringResource(R.string.action_hint_withdraw),
 							onClick = viewModel::onHintCancel,
-							modifier = Modifier.padding(start = 8.dp),
-							borderColor = MaterialTheme.colorScheme.onSurface
+							modifier = Modifier.padding(start = 8.dp)
 						)
 					}
 				}

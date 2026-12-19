@@ -260,7 +260,7 @@ private fun SubLevelRow(subLevel: Int, state: SubLevelState, onClick: () -> Unit
 			SubLevelState.SOLVED -> MaterialTheme.colorScheme.primaryContainer
 			// Its own colour, not the solved one dimmed: it is a different outcome, not a weaker one.
 			SubLevelState.PARTIAL -> MaterialTheme.colorScheme.tertiaryContainer
-			else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
+			else -> MaterialTheme.colorScheme.surfaceContainerLow
 		},
 		contentColor = when (state) {
 			SubLevelState.SOLVED -> MaterialTheme.colorScheme.onPrimaryContainer

@@ -15,6 +15,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import net.luis.sudoku.ui.common.RowChevron
+import net.luis.sudoku.ui.common.SettingsGroup
+import net.luis.sudoku.ui.common.SettingsRow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -96,20 +105,20 @@ fun LearnScreen(
 
 		LazyColumn(
 			modifier = Modifier.fillMaxSize().padding(top = 12.dp),
+			// Padding rather than a trailing spacer item: a keyed spacer is the only item while the list is
+			// still loading, and the list keeps whatever key was first on screen - it opened at the bottom.
+			contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 8.dp),
 			verticalArrangement = Arrangement.spacedBy(8.dp)
 		) {
+			// One card per level, its techniques as rows inside it: the level is the grouping the player reads
+			// the list by, so it is drawn as one rather than as a caption above loose cards.
 			byLevel.forEach { (level, group) ->
 				item(key = "level-$level") {
-					Text(
-						text = stringResource(R.string.learn_level_group, level),
-						style = MaterialTheme.typography.labelLarge,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-						modifier = Modifier.padding(top = 8.dp)
-					)
-				}
-				items(count = group.size, key = { group[it].progress.technique.name }) { index ->
-					val entry = group[index]
-					TechniqueRow(entry, showProgress = !reference, onClick = { onOpenTechnique(entry.progress.technique) })
+					SettingsGroup(title = stringResource(R.string.learn_level_group, level), modifier = Modifier.padding(top = 8.dp)) {
+						group.forEach { entry ->
+							TechniqueRow(entry, showProgress = !reference, onClick = { onOpenTechnique(entry.progress.technique) })
+						}
+					}
 				}
 			}
 		}
@@ -135,7 +144,7 @@ private fun MasteryCard(mastered: Int, total: Int, modifier: Modifier = Modifier
 
 	AppPanel(
 		modifier = modifier.fillMaxWidth(),
-		color = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppShapes.current.containerAlpha)
+		color = MaterialTheme.colorScheme.surfaceContainerLow
 	) {
 		Row(
 			modifier = Modifier
@@ -218,30 +227,24 @@ private val RING_STROKE = 8.dp
  */
 @Composable
 private fun TechniqueRow(entry: WikiEntry, showProgress: Boolean, onClick: () -> Unit) {
-	AppPanel(
-		modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-		color = MaterialTheme.colorScheme.surface.copy(alpha = LocalAppShapes.current.containerAlpha)
-	) {
-		Row(
-			modifier = Modifier.fillMaxWidth().padding(16.dp),
-			verticalAlignment = Alignment.CenterVertically
-		) {
-			Column(modifier = Modifier.weight(1f)) {
-				Text(
-					text = entry.name,
-					style = MaterialTheme.typography.titleSmall,
-					fontWeight = FontWeight.SemiBold
-				)
-				if (showProgress) {
-					Text(
-						text = progressLabel(entry.progress),
-						style = MaterialTheme.typography.bodySmall,
-						color = MaterialTheme.colorScheme.onSurfaceVariant
-					)
+	SettingsRow(
+		title = entry.name,
+		subtitle = if (showProgress) progressLabel(entry.progress) else null,
+		onClick = onClick,
+		trailing = {
+			Row(verticalAlignment = Alignment.CenterVertically) {
+				if (showProgress && entry.progress.isMastered) {
+					Box(
+						modifier = Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+						contentAlignment = Alignment.Center
+					) {
+						Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+					}
 				}
+				RowChevron()
 			}
 		}
-	}
+	)
 }
 
 @Composable

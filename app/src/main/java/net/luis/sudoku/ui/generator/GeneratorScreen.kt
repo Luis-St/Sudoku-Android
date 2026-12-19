@@ -1,6 +1,6 @@
 package net.luis.sudoku.ui.generator
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.luis.sudoku.R
 import net.luis.sudoku.difficulty.Difficulty
@@ -36,11 +38,10 @@ import net.luis.sudoku.ui.common.AppIconButton
 import net.luis.sudoku.ui.common.difficultyLabel
 import net.luis.sudoku.ui.common.sizeLabel
 import net.luis.sudoku.ui.common.variantLabel
-import net.luis.sudoku.ui.common.DropdownTrigger
+import net.luis.sudoku.ui.common.ChoiceChips
 import net.luis.sudoku.ui.common.GradientButton
 import net.luis.sudoku.ui.common.InfoDialog
 import net.luis.sudoku.ui.common.SectionCard
-import net.luis.sudoku.ui.theme.ActionAccent
 
 /**
  * UI item 6: pick size, variant and difficulty from dropdowns, each with an info button explaining both
@@ -72,66 +73,68 @@ fun GeneratorScreen(
 	val supportedDifficulties = DifficultyOptions.supportedAt(size, variant)
 	if (difficulty !in supportedDifficulties) difficulty = DifficultyOptions.snap(size, variant, difficulty)
 
-	Column(
-		modifier = modifier
-			.fillMaxSize()
-			.verticalScroll(rememberScrollState())
-			.padding(horizontal = 16.dp, vertical = 8.dp)
-	) {
-		SectionCard(title = stringResource(R.string.generator_section_title)) {
-			Column {
-				OptionDropdown(
-					label = stringResource(R.string.label_size),
-					selectedLabel = sizeLabel(size),
+	Column(modifier = modifier.fillMaxSize()) {
+		Column(
+			modifier = Modifier
+				.weight(1f)
+				.verticalScroll(rememberScrollState())
+				.padding(horizontal = 16.dp, vertical = 8.dp),
+			verticalArrangement = Arrangement.spacedBy(16.dp)
+		) {
+			OptionGroup(label = stringResource(R.string.label_size), onInfo = { info = InfoTopic.SIZE }) {
+				ChoiceChips(
 					options = GridSize.values().toList(),
+					selected = size,
 					optionLabel = ::sizeLabel,
-					onSelect = { size = it },
-					onInfo = { info = InfoTopic.SIZE }
+					onSelect = { size = it }
 				)
-
-				OptionDropdown(
-					label = stringResource(R.string.label_variant),
-					selectedLabel = variantLabel(variant),
+				// Generator item 7: warn *before* generating, not after the board turns out to be unreadable. The
+				// check is against the device's real width, so the same 16x16 warns on a compact phone and stays
+				// silent on a tablet - the size alone is not the problem, the size here is.
+				// Right under the sizes: the start button is pinned, so a warning further down can be scrolled past unseen.
+				if (isCrampedOnThisScreen(size)) {
+					SmallScreenWarning(size, modifier = Modifier.padding(top = 8.dp))
+				}
+			}
+			OptionGroup(label = stringResource(R.string.label_variant), onInfo = { info = InfoTopic.VARIANT }) {
+				ChoiceChips(
 					options = supportedVariants,
+					selected = variant,
 					optionLabel = ::variantLabel,
-					onSelect = { variant = it },
-					onInfo = { info = InfoTopic.VARIANT },
-					modifier = Modifier.padding(top = 12.dp)
+					onSelect = { variant = it }
 				)
-
-				OptionDropdown(
-					label = stringResource(R.string.label_difficulty),
-					selectedLabel = difficultyLabel(difficulty),
+			}
+			OptionGroup(label = stringResource(R.string.label_difficulty), onInfo = { info = InfoTopic.DIFFICULTY }) {
+				ChoiceChips(
 					options = supportedDifficulties,
+					selected = difficulty,
 					optionLabel = ::difficultyLabel,
-					onSelect = { difficulty = it },
-					onInfo = { info = InfoTopic.DIFFICULTY },
+					onSelect = { difficulty = it }
+				)
+				Text(
+					text = difficultyDetail(difficulty),
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
 					modifier = Modifier.padding(top = 12.dp)
 				)
 			}
 		}
 
-		Box(modifier = Modifier.padding(top = 20.dp)) {
+		// The start button is pinned under the scrolling options, so it is reachable without scrolling past
+		// fifteen difficulty chips first.
+		Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
 			GradientButton(
 				text = stringResource(R.string.generator_start),
 				onClick = { onStart(size, variant, difficulty) },
-				accent = GENERATOR_ACCENT
+				icon = Icons.Filled.PlayArrow
 			)
-		}
-
-		Text(
-			text = stringResource(R.string.generator_overwrites_warning),
-			style = MaterialTheme.typography.bodySmall,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-			modifier = Modifier.padding(top = 12.dp)
-		)
-
-		// Generator item 7: warn *before* generating, not after the board turns out to be unreadable. It sits
-		// at the foot of the screen, next to the other caveat about starting a puzzle, rather than pushing the
-		// picker itself down the page. The check is against the device's real width, so the same 16x16 warns on
-		// a compact phone and stays silent on a tablet - the size alone is not the problem, the size here is.
-		if (isCrampedOnThisScreen(size)) {
-			SmallScreenWarning(size)
+			Text(
+				text = stringResource(R.string.generator_overwrites_warning),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				textAlign = TextAlign.Center,
+				modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+			)
 		}
 	}
 
@@ -178,7 +181,7 @@ private const val SCREEN_HORIZONTAL_PADDING_DP = 24
 @Composable
 private fun SmallScreenWarning(size: GridSize, modifier: Modifier = Modifier) {
 	AppPanel(
-		modifier = modifier.fillMaxWidth().padding(top = 16.dp),
+		modifier = modifier.fillMaxWidth(),
 		shape = PanelShape.INLINE,
 		color = MaterialTheme.colorScheme.tertiaryContainer,
 		contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -205,48 +208,24 @@ private enum class InfoTopic(val titleRes: Int, val bodyRes: Int) {
 	DIFFICULTY(R.string.label_difficulty, R.string.generator_info_difficulty)
 }
 
-/**
- * One labelled dropdown plus its info button - the repeated unit of this screen.
- *
- * New-puzzle item 1: the trigger is a [DropdownTrigger], so it is the same width, height and gradient as
- * the "Generate and play" button below it. All three carry the same accent as that button on purpose -
- * they are one form, and giving each row its own colour here would read as three unrelated actions.
- */
+/** One titled option card with its info button - the repeated unit of this screen. */
 @Composable
-private fun <T> OptionDropdown(
-	label: String,
-	selectedLabel: String,
-	options: List<T>,
-	optionLabel: @Composable (T) -> String,
-	onSelect: (T) -> Unit,
-	onInfo: () -> Unit,
-	modifier: Modifier = Modifier
-) {
-	Column(modifier = modifier.fillMaxWidth()) {
-		Row(verticalAlignment = Alignment.CenterVertically) {
-			Text(label, style = MaterialTheme.typography.labelLarge)
+private fun OptionGroup(label: String, onInfo: () -> Unit, content: @Composable () -> Unit) {
+	SectionCard(title = null) {
+		Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+			Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
 			AppIconButton(
 				icon = Icons.Filled.Info,
 				contentDescription = stringResource(R.string.action_info),
 				onClick = onInfo,
-				iconSize = 18.dp,
-				tint = MaterialTheme.colorScheme.primary,
-				modifier = Modifier.size(28.dp)
+				iconSize = 20.dp,
+				tint = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.size(36.dp)
 			)
 		}
-
-		DropdownTrigger(
-			selectedLabel = selectedLabel,
-			options = options,
-			optionLabel = optionLabel,
-			onSelect = onSelect,
-			accent = GENERATOR_ACCENT
-		)
+		content()
 	}
 }
-
-/** The one accent this whole screen uses - both dropdowns and the start button (new-puzzle items 1 and 2). */
-private val GENERATOR_ACCENT = ActionAccent.SLOT_1
 
 @Composable
 private fun sizeDetail(size: GridSize): String = stringResource(R.string.generator_info_size_detail, size.n(), size.n() * size.n())

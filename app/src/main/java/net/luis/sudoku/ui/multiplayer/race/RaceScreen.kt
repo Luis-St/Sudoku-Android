@@ -1,5 +1,8 @@
 package net.luis.sudoku.ui.multiplayer.race
 
+import net.luis.sudoku.ui.common.StatusPill
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,13 +76,23 @@ fun RaceScreen(
 	PlayLayout(
 		modifier = modifier.padding(12.dp),
 		board = {
-			viewModel.livesLeft?.let { Text(stringResource(R.string.race_lives, it)) }
-
-			Text(stringResource(R.string.race_opponent_progress_header), modifier = Modifier.padding(top = 8.dp))
+			Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+				Text(
+					text = stringResource(R.string.race_opponent_progress_header),
+					style = MaterialTheme.typography.titleSmall,
+					color = MaterialTheme.colorScheme.primary,
+					modifier = Modifier.weight(1f)
+				)
+				viewModel.livesLeft?.let { StatusPill(stringResource(R.string.race_lives, it)) }
+			}
 			viewModel.opponentProgress.forEach { (userId, percent) ->
-				Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+				Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
 					AppProgressBar(progress = { percent / 100f }, modifier = Modifier.weight(1f))
-					Text(stringResource(R.string.race_percent_suffix, percent))
+					Text(
+						text = stringResource(R.string.race_percent_suffix, percent),
+						style = MaterialTheme.typography.labelLarge,
+						modifier = Modifier.padding(start = 12.dp)
+					)
 				}
 			}
 

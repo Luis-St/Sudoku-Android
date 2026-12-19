@@ -1,5 +1,7 @@
 package net.luis.sudoku.ui.multiplayer.players
 
+import net.luis.sudoku.ui.theme.LocalAppShapes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -37,8 +39,12 @@ import kotlinx.coroutines.delay
 import net.luis.sudoku.R
 import net.luis.sudoku.data.remote.dto.MatchRequestResponse
 import net.luis.sudoku.data.remote.dto.PlayerResponse
+import net.luis.sudoku.ui.common.dialogContainerColor
+import net.luis.sudoku.ui.common.popupBorder
 import net.luis.sudoku.ui.common.AppIconButton
-import net.luis.sudoku.ui.common.AppDivider
+import net.luis.sudoku.ui.common.SettingsGroup
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import net.luis.sudoku.ui.common.AppTextButton
 import net.luis.sudoku.ui.common.AppAssistChip
 import net.luis.sudoku.ui.common.AppDialog
@@ -132,17 +138,17 @@ fun PlayersScreen(
 			) {
 				Column {
 					invites.forEachIndexed { index, request ->
-						if (index > 0) AppDivider(modifier = Modifier.padding(vertical = 8.dp))
+						if (index > 0) Spacer(modifier = Modifier.height(12.dp))
 						InviteRow(request = request, onJoin = { onJoinInvite(request) })
 					}
 				}
 			}
 		}
 
-		SectionCard(title = stringResource(R.string.tab_players)) {
+		// A row group like the settings': each row runs edge to edge and is its own touch target.
+		SettingsGroup(title = stringResource(R.string.tab_players)) {
 			Column {
-				viewModel.players.forEachIndexed { index, player ->
-					if (index > 0) AppDivider(modifier = Modifier.padding(vertical = 4.dp))
+				viewModel.players.forEach { player ->
 					PlayerRow(
 						player = player,
 						streak = viewModel.streakOf(player),
@@ -235,7 +241,7 @@ private fun PlayerRow(
 	Row(
 		// Friends item 2: the row is the way into the profile. Everything that is not one of the two explicit
 		// action controls belongs to that tap - a name and an avatar are what a player reaches for.
-		modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 6.dp),
+		modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
 		verticalAlignment = Alignment.CenterVertically
 	) {
 		PlayerAvatar(name = name, seed = player.id)
@@ -310,7 +316,13 @@ private fun PlayerRow(
 					contentDescription = stringResource(R.string.players_more_actions),
 					onClick = { menuOpen = true }
 				)
-				DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+				DropdownMenu(
+					expanded = menuOpen,
+					onDismissRequest = { menuOpen = false },
+					shape = RoundedCornerShape(LocalAppShapes.current.fieldCorner),
+					containerColor = dialogContainerColor(),
+					border = popupBorder()
+				) {
 					// A removed player gets exactly one action. Changing the role of somebody who cannot
 					// authenticate would be setting a permission nobody can use.
 					if (player.revoked) {

@@ -202,8 +202,9 @@ val EmberSurfacesLight = SurfaceTones(
 	containerLowest = Color(0xFFFFFFFF),
 	containerLow = Color(0xFFFAF1EF),
 	container = Color(0xFFF4ECEA),
-	containerHigh = Color(0xFFEFE6E4),
-	containerHighest = Color(0xFFE9E0DE)
+	// Keys and tonal buttons have no outline, so these two have to stand clear of the page on tone alone.
+	containerHigh = Color(0xFFE9E0DE),
+	containerHighest = Color(0xFFE4DAD7)
 )
 
 val EmberInverseSurfaceLight = Color(0xFF362E2C)
@@ -211,7 +212,7 @@ val EmberInverseOnSurfaceLight = Color(0xFFF7EFED)
 
 /** The background wash: the page's own tone into the popup tone, which is one step and no more. */
 val EmberBackgroundGradientTopLight = Color(0xFFFFF7F6)
-val EmberBackgroundGradientBottomLight = Color(0xFFEFE6E4)
+val EmberBackgroundGradientBottomLight = Color(0xFFFAF1EF)
 
 // Dark
 val EmberPrimaryDark = Color(0xFFFFB09E)
